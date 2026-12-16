@@ -68,6 +68,7 @@ function routeHarness({ status = "idle", text = null, job = null, providerError 
       { params: Promise.resolve({ id: "test" }) },
     ),
     calls,
+    setEnv: (env) => { context.process.env = env; },
   };
 }
 
@@ -106,6 +107,19 @@ test("provider failures are persisted and returned", async () => {
   assert.equal(response.status, 502);
   assert.equal(body.link.transcriptionStatus, "failed");
   assert.equal(body.link.transcriptionError, "provider unavailable");
+});
+
+test("missing API or webhook configuration does not call the paid provider", async () => {
+  for (const env of [
+    { ELEVENLABS_STT_WEBHOOK_ID: "webhook-1" },
+    { ELEVENLABS_API_KEY: "test-key" },
+  ]) {
+    const app = routeHarness();
+    app.setEnv(env);
+    const response = await app.post();
+    assert.equal(response.status, 503);
+    assert.equal(app.calls.length, 0);
+  }
 });
 
 function webhookHarness(event, { signatureError = null } = {}) {

@@ -26,7 +26,7 @@ function isYouTubeUrl(url: string) {
 function elevenLabsConfig() {
   return {
     apiKey: process.env.ELEVENLABS_API_KEY?.trim() || null,
-    webhookId: process.env.ELEVENLABS_STT_WEBHOOK_ID?.trim() || undefined,
+    webhookId: process.env.ELEVENLABS_STT_WEBHOOK_ID?.trim() || null,
   };
 }
 
@@ -69,9 +69,9 @@ export async function POST(_req: Request, { params }: Ctx) {
   }
 
   const { apiKey, webhookId } = elevenLabsConfig();
-  if (!apiKey) {
+  if (!apiKey || !webhookId) {
     return NextResponse.json(
-      { error: "ElevenLabs API key is not configured." },
+      { error: "ElevenLabs transcription is not configured." },
       { status: 503 },
     );
   }

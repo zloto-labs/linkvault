@@ -8,6 +8,7 @@ export default auth((req) => {
   const isPublic =
     pathname.startsWith("/login") ||
     pathname.startsWith("/api/auth") ||
+    (pathname === "/api/webhooks/elevenlabs" && req.method === "POST") ||
     (pathname.startsWith("/api/links") && req.method === "GET") ||
     (pathname.startsWith("/links/") && pathname.endsWith("/transcript") && req.method === "GET");
 

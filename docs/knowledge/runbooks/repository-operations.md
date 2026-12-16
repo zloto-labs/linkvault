@@ -57,9 +57,9 @@ If unrelated local changes exist, do not modify or revert them. Stage only inten
   the official SDK and `ElevenLabs-Signature` before updating the matching link/job.
 - `webhook_metadata.linkId` correlates callbacks to links. Completion saves the text in
   `transcript_text`; error callbacks save the provider error and mark the job failed.
-- Required deployment secrets are `ELEVENLABS_API_KEY` and
-  `ELEVENLABS_WEBHOOK_SECRET`. Set `ELEVENLABS_STT_WEBHOOK_ID` to target one configured
-  Speech-to-Text webhook instead of every eligible workspace webhook.
+- Required deployment secrets are `ELEVENLABS_API_KEY`, `ELEVENLABS_WEBHOOK_SECRET`, and
+  `ELEVENLABS_STT_WEBHOOK_ID`. The webhook ID targets only LinkVault's configured
+  Speech-to-Text webhook instead of broadcasting results to every eligible workspace webhook.
 - `yt-dlp`, the captions-first flow, MegaScribe polling and provider audio downloads
   are no longer part of LinkVault.
 - Verification: `node scripts/transcription-route.test.mjs`, `npm run lint`, and
