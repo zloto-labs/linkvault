@@ -21,11 +21,13 @@ npm install
 
 ### 2. Configure environment
 
-Copy `.env.example` to `.env` and set your Neon database URL:
+Configure the database, authentication, and ElevenLabs webhook credentials:
 
 ```bash
-cp .env.example .env
-# Edit .env and set DATABASE_URL
+DATABASE_URL=...
+ELEVENLABS_API_KEY=...
+ELEVENLABS_WEBHOOK_SECRET=...
+ELEVENLABS_STT_WEBHOOK_ID=... # optional; recommended when multiple webhooks exist
 ```
 
 ### 3. Set up the database
@@ -61,6 +63,8 @@ Open [http://localhost:3000](http://localhost:3000).
 - **AI summaries** — opt-in per link via the toggle in the save modal.
   Currently `POST /api/summarize` is a stub that returns a placeholder; wire
   it up to your AI provider of choice.
+- **YouTube transcripts** — asynchronous Hebrew transcription through ElevenLabs
+  Scribe v3, with signed completion/error webhooks and saved TXT exports.
 
 ## API
 
@@ -75,6 +79,9 @@ Open [http://localhost:3000](http://localhost:3000).
 | PATCH  | `/api/categories/[id]`     | Update a category                 |
 | DELETE | `/api/categories/[id]`     | Delete a category                 |
 | POST   | `/api/summarize`           | AI summary stub (placeholder)     |
+| POST   | `/api/links/[id]/transcription` | Start ElevenLabs transcription |
+| GET    | `/api/links/[id]/transcription` | Read saved transcription state |
+| POST   | `/api/webhooks/elevenlabs` | Receive signed provider results   |
 
 ## Project Layout
 

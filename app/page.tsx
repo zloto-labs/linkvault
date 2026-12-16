@@ -717,7 +717,7 @@ function DirectTranscriptionPrompt({
             Transcribe this video now?
           </h2>
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Get the transcript now, or later from the link menu. Available captions are used first; otherwise the video is transcribed.
+            Get the transcript now, or later from the link menu. ElevenLabs transcribes the saved YouTube video in the background.
           </p>
         </div>
 

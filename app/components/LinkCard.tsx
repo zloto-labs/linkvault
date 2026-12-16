@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Loader2,
   FileText,
-  Headphones,
   AlertCircle,
   ExternalLink,
 } from "lucide-react";
@@ -248,7 +247,7 @@ export function LinkCard({
   }
 
   const status = link.transcriptionStatus.toLowerCase();
-  const showTranscript = status === "completed" && (link.transcriptText || link.audioUrl);
+  const showTranscript = status === "completed" && Boolean(link.transcriptText);
   const showTranscriptionStatus =
     canTranscribe && (transcribing || isTranscriptionActive(status) || status === "failed" || status === "error" || showTranscript);
 
@@ -357,17 +356,6 @@ export function LinkCard({
                     </details>
                   )}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {link.audioUrl && (
-                      <a
-                        href={link.audioUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-500/15 dark:text-indigo-300 dark:hover:bg-indigo-500/25"
-                      >
-                        <Headphones className="h-3.5 w-3.5" />
-                        Audio file
-                      </a>
-                    )}
                     {link.transcriptText && (
                       <a
                         href={`/links/${link.id}/transcript`}
