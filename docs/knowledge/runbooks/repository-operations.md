@@ -50,7 +50,8 @@ If unrelated local changes exist, do not modify or revert them. Stage only inten
 ## ElevenLabs YouTube transcription (2026-12-16)
 
 - The transcription action sends the saved YouTube URL directly to ElevenLabs
-  Speech-to-Text with `source_url`, `scribe_v3`, Hebrew (`he`) and webhook mode.
+  Speech-to-Text with `source_url`, `scribe_v3`, automatic language detection and
+  webhook mode.
 - The accepted ElevenLabs `request_id` is stored in `transcription_job_id` and repeated
   POST requests reuse active jobs instead of starting duplicates.
 - ElevenLabs calls `/api/webhooks/elevenlabs`; the endpoint verifies the raw body with

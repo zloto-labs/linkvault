@@ -81,7 +81,6 @@ export async function POST(_req: Request, { params }: Ctx) {
     const job = await elevenLabs.speechToText.convert({
       modelId: "scribe_v3",
       sourceUrl: link.url,
-      languageCode: "he",
       webhook: true,
       webhookId,
       webhookMetadata: { linkId: id },

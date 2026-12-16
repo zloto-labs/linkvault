@@ -63,8 +63,9 @@ Open [http://localhost:3000](http://localhost:3000).
 - **AI summaries** — opt-in per link via the toggle in the save modal.
   Currently `POST /api/summarize` is a stub that returns a placeholder; wire
   it up to your AI provider of choice.
-- **YouTube transcripts** — asynchronous Hebrew transcription through ElevenLabs
-  Scribe v3, with signed completion/error webhooks and saved TXT exports.
+- **YouTube transcripts** — asynchronous multilingual transcription through
+  ElevenLabs Scribe v3 with automatic language detection, signed completion/error
+  webhooks and saved TXT exports.
 
 ## API
 

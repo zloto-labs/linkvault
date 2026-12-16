@@ -82,7 +82,6 @@ test("starts an asynchronous ElevenLabs Scribe v3 job for a YouTube URL", async 
   assert.equal(JSON.stringify(app.calls), JSON.stringify([{
     modelId: "scribe_v3",
     sourceUrl: "https://youtu.be/abcdefghijk",
-    languageCode: "he",
     webhook: true,
     webhookId: "webhook-1",
     webhookMetadata: { linkId: "test" },
