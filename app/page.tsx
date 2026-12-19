@@ -109,7 +109,7 @@ export default function Home() {
     const url = params.get("url");
     if (!url) return;
     const title = params.get("title") ?? "";
-    window.history.replaceState({}, "", window.location.pathname);
+    window.history.replaceState(window.history.state, "", window.location.pathname);
     queueMicrotask(() => {
       setPrefillUrl(url);
       setPrefillTitle(title);
@@ -424,6 +424,7 @@ export default function Home() {
 
   // ---- what to draw ----
 
+  const transcriptionErrorIds = new Set(Object.keys(transcriptionErrors));
   const cards: CardContext = {
     picked: selectedLinkIds,
     selecting,
@@ -433,6 +434,7 @@ export default function Home() {
     onOpenSheet: openSheet,
     onOpenMenu: (id) => setMenuTarget({ id, view: "actions" }),
     transcribing: transcribingIds,
+    failedIds: transcriptionErrorIds,
   };
 
   const isCategoryView = category !== null;

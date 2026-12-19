@@ -23,7 +23,12 @@ let nextId = 1;
 function installListener() {
   if (listenerInstalled || typeof window === "undefined") return;
   listenerInstalled = true;
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", (e) => {
+    // Landed on a modal entry (e.g. back from a page that was opened on top of one): keep it, pop nothing.
+    if ((e.state as { lvModal?: unknown } | null)?.lvModal !== undefined) {
+      synthInPlace = stack.length > 0;
+      return;
+    }
     synthInPlace = false;
     const top = stack.pop();
     if (!top) return;
@@ -60,6 +65,10 @@ export function useModalBackButton(open: boolean, onClose: () => void) {
       closedByPop,
     };
     stack.push(entry);
+
+    // A reload keeps the history entry (and its state): reuse it instead of stacking another.
+    const current = window.history.state as { lvModal?: unknown } | null;
+    if (current && current.lvModal !== undefined) synthInPlace = true;
 
     if (!synthInPlace) {
       try {
