@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { links } from "@/lib/schema";
 import { eq } from "drizzle-orm";
 import { isValidUrl } from "@/lib/utils";
+import { copyLinkImageAfterResponse } from "@/lib/link-image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,6 +50,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
 
   if (!updated[0]) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  if (typeof updates.metaImage === "string") {
+    copyLinkImageAfterResponse(updated[0].id, updated[0].metaImage);
   }
 
   return NextResponse.json({ link: updated[0] });

@@ -6,6 +6,7 @@ import { getDomain } from "@/lib/utils";
 import { effectiveTranscriptState, formatShortDate, hasExpiringPreview } from "@/lib/links";
 import { summaryHit } from "@/lib/text";
 import { categoryVars } from "./categoryStyle";
+import { useImageRepair } from "./imageRepair";
 import type { Link } from "./types";
 
 const LONG_PRESS_MS = 450;
@@ -101,7 +102,7 @@ export function LinkCard({ link, picked, selecting, query, colorOf, onPick, onOp
       onClickCapture={handleClickCapture}
       onContextMenu={handleContextMenu}
     >
-      <Thumb key={link.metaImage ?? ""} src={link.metaImage} domain={domain}>
+      <Thumb key={link.metaImage ?? ""} linkId={link.id} src={link.metaImage} domain={domain}>
         {link.checked && (
           <span className="lv-done">
             <span>
@@ -205,8 +206,9 @@ export function LinkCard({ link, picked, selecting, query, colorOf, onPick, onOp
 
 // The picture box. A link with no stored picture, or one whose stored picture fails to load,
 // shows a neutral "no preview" tile with one muted icon (the domain is printed under the card).
-function Thumb({ src, domain, children }: { src: string | null; domain: string; children: ReactNode }) {
+function Thumb({ linkId, src, domain, children }: { linkId: string; src: string | null; domain: string; children: ReactNode }) {
   const [broken, setBroken] = useState(false);
+  const { imgRef, onLoad } = useImageRepair(linkId, src, broken);
   const showTile = !src || broken;
   const Icon = hasExpiringPreview(domain) ? ImageOff : Link2;
   return (
@@ -216,7 +218,7 @@ function Thumb({ src, domain, children }: { src: string | null; domain: string; 
       </span>
       {src && !broken && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" loading="lazy" draggable={false} onError={() => setBroken(true)} />
+        <img ref={imgRef} src={src} alt="" loading="lazy" draggable={false} onLoad={onLoad} onError={() => setBroken(true)} />
       )}
       {children}
     </div>

@@ -27,6 +27,7 @@ import {
   transcriptionFailureText,
 } from "@/lib/links";
 import { splitHashtags, textDir } from "@/lib/text";
+import { useImageRepair } from "./imageRepair";
 import { categoryLabel, categoryVars, UNCATEGORIZED_COLOR } from "./categoryStyle";
 import { useModalBackButton } from "./useModalBackButton";
 import type { Category, Link } from "./types";
@@ -258,7 +259,7 @@ function SheetContent({
       </div>
       <div className="lv-sh-top">
         <div className="lv-sh-head">
-          <SheetThumb key={link.metaImage ?? ""} src={link.metaImage} domain={domain} />
+          <SheetThumb key={link.metaImage ?? ""} linkId={link.id} src={link.metaImage} domain={domain} />
           <div>
             <h2 ref={titleRef} className={fullTitle ? "lv-full" : undefined} dir="auto">
               {link.title}
@@ -320,8 +321,9 @@ function SheetContent({
   );
 }
 
-function SheetThumb({ src, domain }: { src: string | null; domain: string }) {
+function SheetThumb({ linkId, src, domain }: { linkId: string; src: string | null; domain: string }) {
   const [broken, setBroken] = useState(false);
+  const { imgRef, onLoad } = useImageRepair(linkId, src, broken);
   const showTile = !src || broken;
   const Icon = hasExpiringPreview(domain) ? ImageOff : Link2;
   return (
@@ -331,7 +333,7 @@ function SheetThumb({ src, domain }: { src: string | null; domain: string }) {
       </span>
       {src && !broken && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" draggable={false} onError={() => setBroken(true)} />
+        <img ref={imgRef} src={src} alt="" draggable={false} onLoad={onLoad} onError={() => setBroken(true)} />
       )}
       <span className="lv-edge" />
     </div>

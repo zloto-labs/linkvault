@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { links } from "@/lib/schema";
 import { desc } from "drizzle-orm";
 import { isValidUrl } from "@/lib/utils";
+import { copyLinkImageAfterResponse } from "@/lib/link-image";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,6 +32,8 @@ export async function POST(req: Request) {
       categoryId: typeof body.categoryId === "string" && body.categoryId ? body.categoryId : null,
     })
     .returning();
+
+  copyLinkImageAfterResponse(inserted[0].id, inserted[0].metaImage);
 
   return NextResponse.json({ link: inserted[0] }, { status: 201 });
 }
