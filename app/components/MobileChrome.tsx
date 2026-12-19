@@ -27,13 +27,15 @@ type Props = {
 const LIST_BUTTON_SPACE = 68;
 
 const HIDE_CLASS = "lv-bars-off";
-const SCROLL_STEP = 8; // px of deliberate movement before the bars change
-// The bars stay while something that belongs to them or sits above them is in use: the search field, a sheet, a menu or a dialog.
-const HOLD_OPEN = ".lv-msearch, .lv-app.lv-open, .lv-dlg-scrim, [data-lv-modal]";
+const HIDE_STEP = 8; // px of downward movement (past the bars' height) before the bars slide away
+const SHOW_STEP = 20; // px of upward movement before they come back, so a resting finger does not toggle them
+// The bars stay while something that belongs to them or sits above them is in use: the focused search field, a sheet, a menu or a dialog.
+// An opened but unfocused search (empty or with a query) does not hold them.
+const HOLD_OPEN = ".lv-msearch :focus, .lv-app.lv-open, .lv-dlg-scrim, [data-lv-modal]";
 
 // On a phone the top bar and the chip row slide away when the page is scrolled down and come back on the way up.
 // It toggles one class on the app root, only when the state flips; the slide itself is a transform (see shelf.css).
-function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: RefObject<HTMLElement | null>) {
+function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: RefObject<HTMLElement | null>, view: ViewId) {
   useEffect(() => {
     const bar = barRef.current;
     const root = bar?.closest<HTMLElement>(".lv-app");
@@ -50,8 +52,10 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
     };
     const held = () => {
       const active = document.activeElement;
+      // Only keyboard focus on the bar holds it: a tapped button keeps focus while the page scrolls.
       return (
-        Boolean(document.querySelector(HOLD_OPEN)) || (active instanceof HTMLElement && active !== document.body && bar.contains(active))
+        Boolean(document.querySelector(HOLD_OPEN)) ||
+        (active instanceof HTMLElement && bar.contains(active) && active.matches(":focus-visible"))
       );
     };
     const settle = () => {
@@ -67,21 +71,21 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
       frame = 0;
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
-      if (y < 0 || y > max) return; // rubber-band overscroll on iOS: not a deliberate scroll
       if (settle()) return;
+      if (y < 0 || y > max) return; // rubber-band overscroll on iOS: not a deliberate scroll
       const barsHeight = bar.offsetHeight + (chipsRef.current?.offsetHeight ?? 0);
       if (y < barsHeight) {
         set(false);
         anchor = y;
       } else if (y > anchor) {
         if (hidden) anchor = y;
-        else if (y - anchor >= SCROLL_STEP) {
+        else if (y - anchor >= HIDE_STEP) {
           set(true);
           anchor = y;
         }
       } else if (y < anchor) {
         if (!hidden) anchor = y;
-        else if (anchor - y >= SCROLL_STEP) {
+        else if (anchor - y >= SHOW_STEP) {
           set(false);
           anchor = y;
         }
@@ -90,13 +94,32 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(onFrame);
     };
+    // onFrame settles first, so a scroll that arrives in the same frame as a change is not lost.
     const onChange = () => {
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; settle(); });
+      if (!frame) frame = requestAnimationFrame(onFrame);
+    };
+    // A breakpoint change or rotation moves the page without the user scrolling: start over, bars shown.
+    let width = window.innerWidth;
+    let reset = 0;
+    const onReset = () => {
+      if (reset) return;
+      reset = requestAnimationFrame(() => {
+        reset = 0;
+        set(false);
+        anchor = window.scrollY;
+      });
+    };
+    const onResize = () => {
+      if (window.innerWidth === width) return; // the browser's own address bar changing height is not a resize of the layout
+      width = window.innerWidth;
+      onReset();
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("focusin", onChange);
     phone.addEventListener("change", onChange);
+    phone.addEventListener("change", onReset);
+    window.addEventListener("resize", onResize);
     // A sheet, menu or dialog opening (or the search field appearing) brings the bars back at once.
     const observer = new MutationObserver(onChange);
     observer.observe(document.body, { childList: true, subtree: true });
@@ -105,11 +128,14 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("focusin", onChange);
       phone.removeEventListener("change", onChange);
+      phone.removeEventListener("change", onReset);
+      window.removeEventListener("resize", onResize);
+      if (reset) cancelAnimationFrame(reset);
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       root.classList.remove(HIDE_CLASS);
     };
-  }, [barRef, chipsRef]);
+  }, [barRef, chipsRef, view]); // a new view starts with the bars shown
 }
 
 // Phones: the top bar, the search field, and the sideways row of category chips that stays on top while scrolling.
@@ -128,7 +154,7 @@ export function MobileChrome({
 }: Props) {
   const chipsRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLElement>(null);
-  useHideBarsOnScroll(barRef, chipsRef);
+  useHideBarsOnScroll(barRef, chipsRef, view);
   const byId = new Map(categories.map((c) => [c.id, c]));
   const chips: { id: ViewId; label: string; color: string; count: number; parent?: string }[] = [
     { id: "all", label: "All", color: "#3f3f46", count: totalLinks },
@@ -174,7 +200,10 @@ export function MobileChrome({
     <>
       <header className="lv-mbar" ref={barRef}>
         <Brand onClick={() => onSelect("all")} />
-        <button type="button" className={search ? "lv-ib lv-on" : "lv-ib"} aria-label="Search" aria-pressed={searchOpen || !!search} onClick={onToggleSearch}>
+        <button type="button" className={search ? "lv-ib lv-on" : "lv-ib"} aria-label="Search" aria-pressed={searchOpen || !!search} onClick={() => {
+            onToggleSearch();
+            if (search) window.scrollTo({ top: 0 }); // a query is active: bring its field into view
+          }}>
           <Search />
         </button>
         <button type="button" className="lv-ib" aria-label="Menu" onClick={onMenu}>
