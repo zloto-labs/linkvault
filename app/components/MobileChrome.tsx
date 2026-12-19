@@ -26,7 +26,8 @@ type Props = {
 // Width of the sticky list button's wrapper (16 + 44 + 8): the active chip lands right after it.
 const LIST_BUTTON_SPACE = 68;
 
-const HIDE_CLASS = "lv-bars-off";
+// A data attribute, not a class: React owns the root's className and rewrites it (e.g. when select mode toggles).
+const HIDE_ATTR = "data-lv-bars";
 const HIDE_STEP = 8; // px of downward movement (past the bars' height) before the bars slide away
 const SHOW_STEP = 20; // px of upward movement before they come back, so a resting finger does not toggle them
 // The bars stay while something that belongs to them or sits above them is in use: the focused search field, a sheet, a menu or a dialog.
@@ -34,7 +35,7 @@ const SHOW_STEP = 20; // px of upward movement before they come back, so a resti
 const HOLD_OPEN = ".lv-msearch :focus, .lv-app.lv-open, .lv-dlg-scrim, [data-lv-modal]";
 
 // On a phone the top bar and the chip row slide away when the page is scrolled down and come back on the way up.
-// It toggles one class on the app root, only when the state flips; the slide itself is a transform (see shelf.css).
+// It toggles one data attribute on the app root, only when the state flips; the slide itself is a transform (see shelf.css).
 function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: RefObject<HTMLElement | null>, view: ViewId) {
   useEffect(() => {
     const bar = barRef.current;
@@ -48,14 +49,16 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
     const set = (next: boolean) => {
       if (next === hidden) return;
       hidden = next;
-      root.classList.toggle(HIDE_CLASS, next);
+      if (next) root.setAttribute(HIDE_ATTR, "off");
+      else root.removeAttribute(HIDE_ATTR);
     };
     const held = () => {
       const active = document.activeElement;
       // Only keyboard focus on the bar holds it: a tapped button keeps focus while the page scrolls.
+      // The chips row counts too: a keyboard-focused chip must not end up off-screen.
       return (
         Boolean(document.querySelector(HOLD_OPEN)) ||
-        (active instanceof HTMLElement && bar.contains(active) && active.matches(":focus-visible"))
+        (active instanceof HTMLElement && (bar.contains(active) || Boolean(chipsRef.current?.contains(active))) && active.matches(":focus-visible"))
       );
     };
     const settle = () => {
@@ -67,10 +70,31 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
       return false;
     };
 
+    // The focused search field pins the bars. Scrolling the results with a finger is a sign the user is done typing: drop the focus.
+    let touchAt = 0;
+    let touchY = 0;
+    let dragged = false; // a finger actually moved (a tap on a button is not a scroll)
+    const onTouch = (e: TouchEvent) => {
+      if (e.target instanceof Element && e.target.closest(".lv-msearch")) return; // tapping or dragging in the field itself
+      if (e.type === "touchstart") {
+        touchY = window.scrollY;
+        dragged = false;
+      } else if (e.type === "touchmove") dragged = true;
+      if (dragged) touchAt = performance.now();
+    };
+    const dropSearchFocus = (y: number) => {
+      const active = document.activeElement;
+      if (!phone.matches || !(active instanceof HTMLElement) || !active.matches(".lv-msearch :focus")) return;
+      if (!dragged || performance.now() - touchAt > 1500) return; // not from a touch (the keyboard opening moves the page too)
+      const barsHeight = bar.offsetHeight + (chipsRef.current?.offsetHeight ?? 0);
+      if (y > barsHeight && y - touchY >= HIDE_STEP) active.blur();
+    };
+
     const onFrame = () => {
       frame = 0;
       const y = window.scrollY;
       const max = document.documentElement.scrollHeight - window.innerHeight;
+      dropSearchFocus(y);
       if (settle()) return;
       if (y < 0 || y > max) return; // rubber-band overscroll on iOS: not a deliberate scroll
       const barsHeight = bar.offsetHeight + (chipsRef.current?.offsetHeight ?? 0);
@@ -117,6 +141,9 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
 
     window.addEventListener("scroll", onScroll, { passive: true });
     document.addEventListener("focusin", onChange);
+    document.addEventListener("touchstart", onTouch, { passive: true });
+    document.addEventListener("touchmove", onTouch, { passive: true });
+    document.addEventListener("touchend", onTouch, { passive: true });
     phone.addEventListener("change", onChange);
     phone.addEventListener("change", onReset);
     window.addEventListener("resize", onResize);
@@ -127,13 +154,16 @@ function useHideBarsOnScroll(barRef: RefObject<HTMLElement | null>, chipsRef: Re
     return () => {
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("focusin", onChange);
+      document.removeEventListener("touchstart", onTouch);
+      document.removeEventListener("touchmove", onTouch);
+      document.removeEventListener("touchend", onTouch);
       phone.removeEventListener("change", onChange);
       phone.removeEventListener("change", onReset);
       window.removeEventListener("resize", onResize);
       if (reset) cancelAnimationFrame(reset);
       observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
-      root.classList.remove(HIDE_CLASS);
+      root.removeAttribute(HIDE_ATTR);
     };
   }, [barRef, chipsRef, view]); // a new view starts with the bars shown
 }

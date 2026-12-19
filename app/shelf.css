@@ -251,8 +251,8 @@
     .lv-chips::-webkit-scrollbar { display: none; }
     /* Scrolling down slides both bars up out of sight; transform only, so the page never jumps. 57px = the top bar's height, where the chip row sticks. */
     .lv-mbar, .lv-chips { transition: transform .2s ease; }
-    .lv-app.lv-bars-off .lv-mbar { transform: translateY(-100%); }
-    .lv-app.lv-bars-off .lv-chips { transform: translateY(calc(-100% - 57px)); }
+    .lv-app[data-lv-bars="off"] .lv-mbar { transform: translateY(-100%); }
+    .lv-app[data-lv-bars="off"] .lv-chips { transform: translateY(calc(-100% - 57px)); }
     .lv-chips { scroll-padding-left: 68px; scroll-snap-type: x proximity; } /* 68px = the sticky list button's wrapper (16 + 44 + 8): the active chip lands right after it, and a swipe comes to rest on a chip edge there, so no chip is left cut beside the button */
     .lv-chips .lv-chip { scroll-snap-align: start; }
     .lv-chip { --c: #71717a; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink-2); }

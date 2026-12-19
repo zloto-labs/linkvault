@@ -30,6 +30,9 @@ export function SearchBar({ value, onChange, autoFocus = false, label = "Search"
         enterKeyHint="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur(); // results are live: done typing, so the keyboard and the focus hold on the bars end
+        }}
         placeholder="Search titles, links and summaries"
         aria-label={label}
       />
