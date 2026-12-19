@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { Modal } from "./Modal";
 import type { Category } from "./types";
@@ -20,25 +20,24 @@ const PRESET_COLORS = [
 
 const PRESET_EMOJIS = ["📚", "💼", "🎬", "🎵", "🎮", "🛠️", "🍳", "🧠", "🌱", "✨", "🔥", "📝"];
 
+const randomColor = () => PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)];
+
+// The form is mounted only while the modal is open, so every opening starts empty with a fresh colour.
 export function AddCategoryModal({ open, onClose, categories, onSaved }: Props) {
-  const [name, setName] = useState("");
-  const [color, setColor] = useState<string>(
-    PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)]
+  return (
+    <Modal open={open} onClose={onClose} title="New category">
+      <AddCategoryForm onClose={onClose} categories={categories} onSaved={onSaved} />
+    </Modal>
   );
+}
+
+function AddCategoryForm({ onClose, categories, onSaved }: Omit<Props, "open">) {
+  const [name, setName] = useState("");
+  const [color, setColor] = useState<string>(randomColor);
   const [emoji, setEmoji] = useState<string>("");
   const [parentId, setParentId] = useState<string>("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      setName("");
-      setColor(PRESET_COLORS[Math.floor(Math.random() * PRESET_COLORS.length)]);
-      setEmoji("");
-      setParentId("");
-      setError(null);
-    }
-  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -78,7 +77,6 @@ export function AddCategoryModal({ open, onClose, categories, onSaved }: Props) 
   const labelClass = "block text-sm font-medium text-zinc-700 dark:text-zinc-300";
 
   return (
-    <Modal open={open} onClose={onClose} title="New category">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label className={`${labelClass} mb-1`}>Name</label>
@@ -193,6 +191,5 @@ export function AddCategoryModal({ open, onClose, categories, onSaved }: Props) 
           </button>
         </div>
       </form>
-    </Modal>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useState, useRef } from "react";
 import { Loader2, FolderPlus, RefreshCw } from "lucide-react";
 import { Modal } from "./Modal";
 import { AddCategoryModal } from "./AddCategoryModal";
@@ -26,8 +26,17 @@ type PreviewData = {
   summary: string | null;
 };
 
-export function SaveLinkModal({
-  open,
+// The form is mounted only while the modal is open, so every opening starts from the link being
+// edited or from the bookmarklet's prefill.
+export function SaveLinkModal({ open, onClose, editLink, ...rest }: Props) {
+  return (
+    <Modal open={open} onClose={onClose} title={editLink ? "Edit link" : "Save link"}>
+      <SaveLinkForm onClose={onClose} editLink={editLink} {...rest} />
+    </Modal>
+  );
+}
+
+function SaveLinkForm({
   onClose,
   categories,
   initialUrl = "",
@@ -35,40 +44,19 @@ export function SaveLinkModal({
   editLink,
   onSaved,
   onCategoryCreated,
-}: Props) {
+}: Omit<Props, "open">) {
   const isEdit = Boolean(editLink);
-  const [url, setUrl] = useState(initialUrl);
-  const [title, setTitle] = useState(initialTitle);
-  const [summary, setSummary] = useState("");
-  const [categoryId, setCategoryId] = useState<string>("");
-  const [metaImage, setMetaImage] = useState<string>("");
+  const [url, setUrl] = useState(editLink?.url ?? initialUrl);
+  const [title, setTitle] = useState(editLink?.title ?? initialTitle);
+  const [summary, setSummary] = useState(editLink?.summary ?? "");
+  const [categoryId, setCategoryId] = useState<string>(editLink?.categoryId ?? "");
+  const [metaImage, setMetaImage] = useState<string>(editLink?.metaImage ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewData | null>(null);
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [addCategoryOpen, setAddCategoryOpen] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (open) {
-      if (editLink) {
-        setUrl(editLink.url);
-        setTitle(editLink.title);
-        setSummary(editLink.summary ?? "");
-        setCategoryId(editLink.categoryId ?? "");
-        setMetaImage(editLink.metaImage ?? "");
-        setPreview(null);
-      } else {
-        setUrl(initialUrl);
-        setTitle(initialTitle);
-        setSummary("");
-        setCategoryId("");
-        setMetaImage("");
-        setPreview(null);
-      }
-      setError(null);
-    }
-  }, [open, initialUrl, initialTitle, editLink]);
 
   async function fetchPreview(u: string) {
     if (!u || !isValidUrl(u)) {
@@ -169,7 +157,6 @@ export function SaveLinkModal({
 
   return (
     <>
-      <Modal open={open} onClose={onClose} title={isEdit ? "Edit link" : "Save link"}>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1">
@@ -311,7 +298,6 @@ export function SaveLinkModal({
             </button>
           </div>
         </form>
-      </Modal>
 
       <AddCategoryModal
         open={addCategoryOpen}

@@ -44,7 +44,9 @@ function installListener() {
 
 export function useModalBackButton(open: boolean, onClose: () => void) {
   const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
   useEffect(() => {
     if (!open || typeof window === "undefined") return;
@@ -80,6 +82,10 @@ export function useModalBackButton(open: boolean, onClose: () => void) {
       queueMicrotask(() => {
         if (stack.length === 0 && synthInPlace) {
           synthInPlace = false;
+          // Only undo our own entry: when the page is leaving (a link inside a modal was followed)
+          // the current entry is the new page's, and going back would undo the navigation.
+          const state = window.history.state as { lvModal?: unknown } | null;
+          if (!state || !("lvModal" in state)) return;
           try {
             window.history.back();
           } catch {
@@ -89,6 +95,5 @@ export function useModalBackButton(open: boolean, onClose: () => void) {
       });
     };
     // onClose is captured via ref so its identity doesn't re-trigger.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 }
