@@ -25,6 +25,7 @@ import { isTranscriptionActive, transcriptState } from "@/lib/links";
 import { isValidUrl } from "@/lib/utils";
 import { isYouTubeUrl } from "@/lib/youtube-url";
 import type { Category, Link } from "./components/types";
+import { useModalBackButton } from "./components/useModalBackButton";
 
 // The home page shows a shelf per category (All links), or the links of one category as a grid.
 const SHELF_CARDS = 12;
@@ -144,6 +145,9 @@ export default function Home() {
   const baseLinks = useMemo(() => linksInView(currentView, categories, links), [currentView, categories, links]);
   const results = useMemo(() => (query ? baseLinks.filter((l) => linkMatches(l, query)) : baseLinks), [baseLinks, query]);
   const readyInView = baseLinks.filter((l) => transcriptState(l) === "ready").length;
+
+  // A category page is one step on the phone's back button: back closes the menu, the sheet, then the category page, then leaves.
+  useModalBackButton(currentView !== "all", () => selectView("all"));
 
   function selectView(next: string) {
     setView(next);
@@ -291,13 +295,13 @@ export default function Home() {
       headers: { "Content-Type": "application/json" },
     });
     const data = await res.json().catch(() => ({}));
+    if (data.link) {
+      setLinks((prev) => prev.map((l) => (l.id === link.id ? data.link : l)));
+    }
     if (!res.ok) {
       throw new Error(data.error ?? "Failed to transcribe link");
     }
-    if (data.link) {
-      setLinks((prev) => prev.map((l) => (l.id === link.id ? data.link : l)));
-      return data.link as Link;
-    }
+    if (data.link) return data.link as Link;
     return link;
   }
 
@@ -428,6 +432,7 @@ export default function Home() {
     onPick: toggleLinkSelection,
     onOpenSheet: openSheet,
     onOpenMenu: (id) => setMenuTarget({ id, view: "actions" }),
+    transcribing: transcribingIds,
   };
 
   const isCategoryView = category !== null;

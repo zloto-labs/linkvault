@@ -27,6 +27,7 @@ export function Modal({ open, onClose, title, children }: Props) {
 
   return (
     <div
+      data-lv-modal
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 dark:bg-black/70 backdrop-blur-sm p-4"
       onClick={onClose}
     >

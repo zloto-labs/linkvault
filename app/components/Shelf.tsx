@@ -34,6 +34,7 @@ export function Shelf({ category, parent, countText, links, seeAll, variant, car
   const color = category?.color ?? UNCATEGORIZED_COLOR;
   const id = category?.id ?? "none";
   const rowRef = useRef<HTMLDivElement>(null);
+  const cardIds = links.map((l) => l.id).join();
 
   // On a computer the row shows as many cards as fit; the ones that wrap are clipped, so keyboard focus must skip them.
   useEffect(() => {
@@ -55,7 +56,7 @@ export function Shelf({ category, parent, countText, links, seeAll, variant, car
     observer.observe(row);
     void document.fonts?.ready.then(fit);
     return () => observer.disconnect();
-  }, [links.length]);
+  }, [cardIds]);
 
   return (
     <section className="lv-shelf" style={categoryVars(color)}>

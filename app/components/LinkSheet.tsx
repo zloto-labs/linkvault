@@ -82,7 +82,7 @@ export function LinkSheet({ link, open, category, transcribing, transcribeError,
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       // A dialog above the sheet handles Escape itself.
-      if (e.key === "Escape" && !document.querySelector(".lv-dlg-scrim")) onClose();
+      if (e.key === "Escape" && !document.querySelector(".lv-dlg-scrim, [data-lv-modal]")) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -184,7 +184,13 @@ function SheetContent({
   if (state === "ready") {
     body = (
       <>
-        <h4>Transcript</h4>
+        <div className="lv-th">
+          <h4>Transcript</h4>
+          <a className="lv-tlink" href={`/links/${link.id}/transcript`} target="_blank" rel="noopener noreferrer">
+            Open transcript page
+            <ExternalLink />
+          </a>
+        </div>
         <div className="lv-prose" dir="auto">
           {transcriptParagraphs(link.transcriptText ?? "").map((t, i) => (
             <p key={i}>{t}</p>
