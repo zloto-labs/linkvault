@@ -42,6 +42,8 @@ type Props = {
   onRefresh: () => void;
   onTranscribe: () => void;
   canTranscribe: boolean;
+  /** The last start for this link failed before the server returned a link. */
+  startFailed?: boolean;
   transcribing: boolean;
 };
 
@@ -64,6 +66,7 @@ export function LinkActionsMenu({
   onRefresh,
   onTranscribe,
   canTranscribe,
+  startFailed = false,
   transcribing,
 }: Props) {
   const [view, setView] = useState<"actions" | "move" | "create">(initialView);
@@ -118,7 +121,7 @@ export function LinkActionsMenu({
         {canTranscribe && (
           <MenuItem
             icon={transcribing ? Loader2 : FileText}
-            label={transcribing ? "Starting transcription…" : transcriptionMenuLabel(link)}
+            label={transcribing ? "Starting transcription…" : transcriptionMenuLabel(link, startFailed)}
             // A finished transcript is read in the link sheet; anything else starts or checks the job, as before.
             onClick={ready ? onShowTranscript : onTranscribe}
           />

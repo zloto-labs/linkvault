@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   cleanTranscriptionError,
+  effectiveTranscriptState,
   formatShortDate,
   transcriptParagraphs,
   transcriptState,
@@ -20,11 +21,29 @@ test("transcript state follows the stored status", () => {
 });
 
 test("action menu labels keep the product's wording", () => {
-  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "completed" }), "Transcript ready");
-  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "failed" }), "Retry transcription");
-  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "cancelled" }), "Retry transcription");
-  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "queued" }), "Transcribing…");
-  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "idle" }), "Transcribe video");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "completed", transcriptText: "hi" }), "Transcript ready");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "failed", transcriptText: null }), "Retry transcription");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "cancelled", transcriptText: null }), "Retry transcription");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "queued", transcriptText: null }), "Transcribing…");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "idle", transcriptText: null }), "Transcribe video");
+});
+
+test("a start error makes a link with no stored status count as failed, and nothing else", () => {
+  const none = { transcriptionStatus: "idle", transcriptText: null };
+  assert.equal(effectiveTranscriptState(none, true), "failed");
+  assert.equal(effectiveTranscriptState(none, false), "none");
+  assert.equal(effectiveTranscriptState({ transcriptionStatus: "processing", transcriptText: null }, true), "working");
+  assert.equal(effectiveTranscriptState({ transcriptionStatus: "completed", transcriptText: "hi" }, true), "ready");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "idle", transcriptText: null }, true), "Retry transcription");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "queued", transcriptText: null }, true), "Transcribing…");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "completed", transcriptText: "hi" }, true), "Transcript ready");
+});
+
+test("the menu label follows the state the card shows: completed without text is not ready", () => {
+  const noText = { transcriptionStatus: "completed", transcriptText: null };
+  assert.equal(transcriptionMenuLabel(noText), "Transcribe video");
+  assert.equal(transcriptionMenuLabel(noText, true), "Retry transcription");
+  assert.equal(effectiveTranscriptState(noText, true), "failed");
 });
 
 test("paragraphs hold about three sentences and ignore caption line breaks", () => {

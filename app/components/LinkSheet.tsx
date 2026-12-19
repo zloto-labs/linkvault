@@ -23,7 +23,7 @@ import {
   formatShortDate,
   hasExpiringPreview,
   transcriptParagraphs,
-  transcriptState,
+  effectiveTranscriptState,
   transcriptionFailureText,
 } from "@/lib/links";
 import { splitHashtags, textDir } from "@/lib/text";
@@ -138,7 +138,7 @@ function SheetContent({
   const [fullTitle, setFullTitle] = useState(false);
   const [fullSummary, setFullSummary] = useState(false);
 
-  const state = transcriptState(link);
+  const state = effectiveTranscriptState(link, Boolean(transcribeError));
   const youtube = isYouTubeUrl(link.url);
   const domain = getDomain(link.url);
   const summary = link.summary?.trim() ? link.summary : null;
