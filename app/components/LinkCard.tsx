@@ -21,6 +21,8 @@ export type CardContext = {
   onOpenMenu: (id: string) => void;
   /** Links whose transcription request is in flight. */
   transcribing: Set<string>;
+  /** Links whose last transcription attempt failed before the server returned a link (no stored status). */
+  failedIds: Set<string>;
 };
 
 type Props = CardContext & { link: Link };
@@ -28,11 +30,12 @@ type Props = CardContext & { link: Link };
 // A press that starts on one of these keeps its own tap and does not start the long-press.
 const OWN_TAP = ".lv-row-more, .lv-bsel, .lv-over";
 
-export function LinkCard({ link, picked, selecting, query, colorOf, onPick, onOpenSheet, onOpenMenu, transcribing }: Props) {
+export function LinkCard({ link, picked, selecting, query, colorOf, onPick, onOpenSheet, onOpenMenu, transcribing, failedIds }: Props) {
   const color = colorOf(link.categoryId);
   const isPicked = picked.has(link.id);
   const stored = transcriptState(link);
-  const state = transcribing.has(link.id) && stored !== "ready" ? "working" : stored;
+  const state =
+    transcribing.has(link.id) && stored !== "ready" ? "working" : stored === "none" && failedIds.has(link.id) ? "failed" : stored;
   const domain = getDomain(link.url);
   const hit = summaryHit(link, query);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
