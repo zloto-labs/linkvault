@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   cleanTranscriptionError,
+  effectiveTranscriptState,
   formatShortDate,
   transcriptParagraphs,
   transcriptState,
@@ -25,6 +26,17 @@ test("action menu labels keep the product's wording", () => {
   assert.equal(transcriptionMenuLabel({ transcriptionStatus: "cancelled" }), "Retry transcription");
   assert.equal(transcriptionMenuLabel({ transcriptionStatus: "queued" }), "Transcribing…");
   assert.equal(transcriptionMenuLabel({ transcriptionStatus: "idle" }), "Transcribe video");
+});
+
+test("a start error makes a link with no stored status count as failed, and nothing else", () => {
+  const none = { transcriptionStatus: "idle", transcriptText: null };
+  assert.equal(effectiveTranscriptState(none, true), "failed");
+  assert.equal(effectiveTranscriptState(none, false), "none");
+  assert.equal(effectiveTranscriptState({ transcriptionStatus: "processing", transcriptText: null }, true), "working");
+  assert.equal(effectiveTranscriptState({ transcriptionStatus: "completed", transcriptText: "hi" }, true), "ready");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "idle" }, true), "Retry transcription");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "queued" }, true), "Transcribing…");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "completed" }, true), "Transcript ready");
 });
 
 test("paragraphs hold about three sentences and ignore caption line breaks", () => {

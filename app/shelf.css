@@ -31,7 +31,7 @@
   .lv-nav-top { flex: none; padding: 6px 10px 0; } /* All links and Uncategorized stay put; only the category list below scrolls */
   .lv-nav-top h6 { font-size: 12px; font-weight: 500; color: var(--muted); padding: 16px 10px 6px; }
   .lv-item { --c: #71717a; width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; color: var(--ink-2); text-align: left; }
-  .lv-item:hover { background: var(--hover); }
+  @media (hover: hover) { .lv-item:hover { background: var(--hover); } }
   .lv-item .lv-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
   .lv-item .lv-name, .lv-item .lv-n { align-self: baseline; } /* name and count share one baseline; the dot and icon stay centred */
   .lv-item svg { width: 16px; height: 16px; color: var(--muted); }
@@ -61,18 +61,18 @@
   .lv-band .lv-sub { margin-top: 8px; color: var(--ink-2); font-size: 14px; }
   .lv-band .lv-sub b { font-weight: 600; color: var(--ink); }
   .lv-plink { position: relative; display: inline; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
-  .lv-plink:hover { text-decoration-color: currentColor; }
+  @media (hover: hover) { .lv-plink:hover { text-decoration-color: currentColor; } }
   .lv-plink::before { content: ""; position: absolute; inset: -14px -6px; }
   .lv-kids { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -6px; }
   .lv-kids:empty { display: none; }
   .lv-kid { --c: #71717a; position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); background: var(--surface); font-size: 13px; font-weight: 500; color: var(--ink-2); }
-  .lv-kid:hover { background: var(--hover); color: var(--ink); }
+  @media (hover: hover) { .lv-kid:hover { background: var(--hover); color: var(--ink); } }
   .lv-kid::before { content: ""; position: absolute; inset: -6px 0; }
   .lv-kid i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
   .lv-kid .lv-cl, .lv-chip .lv-cl { min-width: 0; } /* name and count are one run of text, so they share a baseline */
   .lv-kid small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 7px; }
   .lv-ghost { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font-weight: 500; font-size: 13px; }
-  .lv-ghost:hover { color: var(--ink); background: var(--hover); }
+  @media (hover: hover) { .lv-ghost:hover { color: var(--ink); background: var(--hover); } }
   .lv-ghost svg { width: 16px; height: 16px; }
   .lv-save { grid-column: 1 / -1; max-width: 720px; }
   .lv-save form { display: flex; gap: 8px; }
@@ -81,11 +81,11 @@
   .lv-save .lv-field { flex: 1; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
   .lv-save .lv-field:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 20%, transparent); }
   .lv-save .lv-paste { width: 44px; height: 44px; margin-left: -10px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); flex: none; }
-  .lv-save .lv-paste:hover { color: var(--ink); }
+  @media (hover: hover) { .lv-save .lv-paste:hover { color: var(--ink); } }
   .lv-save input { flex: 1; min-width: 0; outline: 0; font-size: 15px; }
   .lv-save input::placeholder { color: var(--muted); }
   .lv-primary { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 14px; background: var(--action); color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 2px 6px rgba(49,46,129,.25); }
-  .lv-primary:hover { background: var(--action-hover); }
+  @media (hover: hover) { .lv-primary:hover { background: var(--action-hover); } }
   .lv-primary svg { width: 17px; height: 17px; }
   .lv-primary.lv-busy { pointer-events: none; } .lv-primary.lv-busy svg { animation: lv-spin 1s linear infinite; }
 
@@ -95,7 +95,7 @@
   .lv-search input::-webkit-search-cancel-button, .lv-search input::-webkit-search-decoration { display: none; -webkit-appearance: none; }
   .lv-search svg { width: 16px; height: 16px; }
   .lv-search .lv-clr { width: 28px; height: 28px; margin-right: -6px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; }
-  .lv-search .lv-clr:hover { background: var(--hover); color: var(--ink); }
+  @media (hover: hover) { .lv-search .lv-clr:hover { background: var(--hover); color: var(--ink); } }
   .lv-search input:placeholder-shown ~ .lv-clr { display: none; }
   .lv-tools .lv-hint { margin-left: auto; font-size: 13px; color: var(--muted); }
 
@@ -104,10 +104,10 @@
   .lv-shelf { --c: #71717a; margin-top: 20px; background: color-mix(in srgb, var(--c) calc(var(--tint) * .6), var(--canvas)); border-radius: 14px; padding: 14px 16px 2px; }
   .lv-shelf-head { display: flex; align-items: center; gap: 12px; padding: 0 0 12px; }
   .lv-shelf-head .lv-tag { position: relative; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--tagc, var(--c)); color: var(--on); font-weight: 600; font-size: 14px; }
-  .lv-shelf-head .lv-tag:hover { filter: brightness(.94); }
+  @media (hover: hover) { .lv-shelf-head .lv-tag:hover { filter: brightness(.94); } }
   .lv-shelf-head .lv-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .lv-shelf-head .lv-open { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border-radius: 10px; color: var(--ink-2); font-size: 13px; font-weight: 500; }
-  .lv-shelf-head .lv-open:hover { background: var(--hover); }
+  @media (hover: hover) { .lv-shelf-head .lv-open:hover { background: var(--hover); } }
   .lv-shelf-head .lv-open svg { width: 15px; height: 15px; }
   /* One row of cards as wide as 200px allows; cards that would wrap fall into zero-height rows and are clipped. The negative margin keeps focus and selection outlines from being cut. */
   .lv-shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-rows: 0; column-gap: 20px; row-gap: 0; padding: 6px 6px 0; margin: -6px -6px 18px; overflow: hidden; }
@@ -129,12 +129,12 @@
   .lv-cover svg { position: absolute; right: 8px; bottom: 11px; width: 28px; height: 28px; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); opacity: 0; transition: opacity .15s; pointer-events: none; }
   @media (hover: hover) { .lv-thumb:hover .lv-cover svg { opacity: 1; } }
   .lv-cover:focus-visible svg { opacity: 1; }
-  .lv-card h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) { .lv-card h3 a:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .lv-card h3 a:focus-visible { outline-offset: -2px; }
   .lv-card .lv-hit { grid-row: 5; grid-column: 1 / -1; margin-top: 6px; }
   .lv-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--c) 18%, var(--hover)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
   .lv-thumb img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
-  .lv-card:hover .lv-thumb img { transform: scale(1.03); }
+  @media (hover: hover) { .lv-card:hover .lv-thumb img { transform: scale(1.03); } }
   /* "No preview" tile: a neutral zinc surface with one muted icon (no text; the domain is printed under the card). Shown when no image is stored or the stored one fails to load. */
   .lv-np { display: none; position: absolute; inset: 0; place-items: center; color: var(--muted); }
   .lv-np svg { width: 28px; height: 28px; stroke-width: 1.75; }
@@ -149,7 +149,8 @@
   .lv-over.lv-sel { left: 8px; } .lv-over.lv-more { right: 8px; }
   .lv-over.lv-sel span { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--muted); }
   .lv-over svg { width: 16px; height: 16px; }
-  .lv-card:hover .lv-over, .lv-card:focus-within .lv-over, .lv-card.lv-picked .lv-over.lv-sel { opacity: 1; }
+  @media (hover: hover) { .lv-card:hover .lv-over { opacity: 1; } }
+  .lv-card:focus-within .lv-over, .lv-card.lv-picked .lv-over.lv-sel { opacity: 1; }
   @media (hover: none) { .lv-over { opacity: 1; } } /* touch screens wider than a phone have no hover */
   .lv-over.lv-sel span { display: grid; place-items: center; }
   .lv-card.lv-picked .lv-over.lv-sel span, .lv-app.lv-selecting .lv-grid .lv-card.lv-picked .lv-over.lv-sel span { background: var(--action); border-color: var(--action); }
@@ -168,7 +169,7 @@
   .lv-st .lv-go { display: block; width: 12px; height: 12px; margin: 0 -2px 0 -3px; opacity: .8; }
   button.lv-st { position: relative; cursor: pointer; }
   button.lv-st::before { content: ""; position: absolute; inset: -4px -10px; } /* mouse target: a little wider than the label; the title ends 6px above the label, so it never covers the title (the 44px touch target is in the phone block) */
-  button.lv-st:hover { text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) { button.lv-st:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .lv-st.lv-ready { color: var(--ok); } .lv-st.lv-failed { color: var(--bad); } .lv-st.lv-working { color: var(--action-text, var(--action)); }
   .lv-st.lv-working svg:first-child { animation: lv-spin 1s linear infinite; }
   @keyframes lv-spin { to { transform: rotate(360deg); } }
@@ -189,13 +190,13 @@
   .lv-sh-bar .lv-dom { font-size: 13px; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lv-sh-bar .lv-sp { flex: 1; }
   .lv-ib { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-2); }
-  .lv-ib:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+  @media (hover: hover) { .lv-ib:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); } }
   .lv-sh-head { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; align-items: start; }
   .lv-sh-head .lv-thumb { border-radius: 10px; }
   .lv-sh-head h2 { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
   .lv-sh-head h2.lv-full { display: block; overflow: visible; }
   .lv-linkbtn { position: relative; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--action-text, var(--action)); }
-  .lv-linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) { .lv-linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; } }
   .lv-linkbtn::before { content: ""; position: absolute; inset: -14px -10px; }
   .lv-linkbtn[hidden] { display: none; }
   .lv-demo-note { max-width: 1240px; padding: 14px 40px 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
@@ -209,7 +210,7 @@
   .lv-th { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
   .lv-th h4 { margin-bottom: 0; }
   .lv-tlink { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; min-height: 32px; }
-  .lv-tlink:hover { color: var(--ink); }
+  @media (hover: hover) { .lv-tlink:hover { color: var(--ink); } }
   .lv-tlink svg { width: 13px; height: 13px; }
   .lv-prose { font-size: 15px; line-height: 1.75; color: var(--ink-2); max-width: 36em; }
   .lv-prose p + p { margin-top: .9em; }
@@ -227,7 +228,7 @@
   .lv-bulk { position: fixed; z-index: 10; left: calc(var(--side) + (100% - var(--side)) / 2); bottom: 22px; transform: translate(-50%, 200%); visibility: hidden; transition: transform .25s cubic-bezier(.2,.7,.2,1), visibility .25s; display: flex; align-items: center; gap: 8px; background: #18181b; color: #fff; padding: 8px 8px 8px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 13px; }
   .lv-bulk.lv-on { transform: translate(-50%, 0); visibility: visible; }
   .lv-bulk button { height: 36px; padding: 0 12px; border-radius: 10px; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
-  .lv-bulk button:hover { background: rgba(255,255,255,.12); }
+  @media (hover: hover) { .lv-bulk button:hover { background: rgba(255,255,255,.12); } }
   .lv-bulk svg { width: 16px; height: 16px; }
   .lv-bulk .lv-x { width: 44px; padding: 0; justify-content: center; }
 
@@ -248,6 +249,10 @@
     .lv-kids { margin-top: -4px; }
     .lv-chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 10px 0; scrollbar-width: none; position: sticky; top: 57px; z-index: 4; background: var(--canvas); border-bottom: 1px solid var(--line); }
     .lv-chips::-webkit-scrollbar { display: none; }
+    /* Scrolling down slides both bars up out of sight; transform only, so the page never jumps. 57px = the top bar's height, where the chip row sticks. */
+    .lv-mbar, .lv-chips { transition: transform .2s ease; }
+    .lv-app.lv-bars-off .lv-mbar { transform: translateY(-100%); }
+    .lv-app.lv-bars-off .lv-chips { transform: translateY(calc(-100% - 57px)); }
     .lv-chips { scroll-padding-left: 68px; scroll-snap-type: x proximity; } /* 68px = the sticky list button's wrapper (16 + 44 + 8): the active chip lands right after it, and a swipe comes to rest on a chip edge there, so no chip is left cut beside the button */
     .lv-chips .lv-chip { scroll-snap-align: start; }
     .lv-chip { --c: #71717a; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink-2); }
@@ -333,7 +338,7 @@
   .lv-dlg-head button { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
   .lv-dlg-list :is(button, a) { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-top: 1px solid var(--line); font-size: 14px; text-align: left; }
   .lv-dlg-list > :first-child { border-top: 0; }
-  .lv-dlg-list :is(button, a):hover { background: var(--hover); }
+  @media (hover: hover) { .lv-dlg-list :is(button, a):hover { background: var(--hover); } }
   .lv-dlg-list :is(button, a) svg { width: 17px; height: 17px; color: var(--muted); }
   .lv-dlg-list .lv-danger, .lv-dlg-list .lv-danger svg { color: var(--bad); }
   .lv-dlg-list .lv-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent); }
@@ -348,7 +353,7 @@
   .lv-pk .lv-newcat svg { width: 16px; height: 16px; }
   .lv-pk .lv-cats { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 46vh; overflow-y: auto; text-align: left; }
   .lv-pk .lv-cats button { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
-  .lv-pk .lv-cats button:hover { border-color: color-mix(in srgb, var(--action) 50%, var(--line)); background: color-mix(in srgb, var(--action) 6%, transparent); }
+  @media (hover: hover) { .lv-pk .lv-cats button:hover { border-color: color-mix(in srgb, var(--action) 50%, var(--line)); background: color-mix(in srgb, var(--action) 6%, transparent); } }
   .lv-pk .lv-cats button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .lv-pk .lv-cats .lv-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
   .lv-pk .lv-foot { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

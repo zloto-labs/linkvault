@@ -27,11 +27,17 @@ export function transcriptState(link: TranscriptFields): TranscriptState {
   return "none";
 }
 
+// A start that failed before the server returned a link leaves the stored status at "none": with such an error, the link counts as failed.
+export function effectiveTranscriptState(link: TranscriptFields, startFailed: boolean): TranscriptState {
+  const state = transcriptState(link);
+  return state === "none" && startFailed ? "failed" : state;
+}
+
 // The label in the action menu, as the product has always worded it.
-export function transcriptionMenuLabel(link: Pick<Link, "transcriptionStatus">) {
+export function transcriptionMenuLabel(link: Pick<Link, "transcriptionStatus">, startFailed = false) {
   const status = link.transcriptionStatus.toLowerCase();
   if (status === "completed") return "Transcript ready";
-  if (status === "failed" || status === "error" || status === "cancelled") return "Retry transcription";
+  if (status === "failed" || status === "error" || status === "cancelled" || (startFailed && !isTranscriptionActive(status))) return "Retry transcription";
   if (isTranscriptionActive(status)) return "Transcribing…";
   return "Transcribe video";
 }

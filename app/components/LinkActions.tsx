@@ -15,6 +15,8 @@ type Props = {
   /** The link whose sheet is open, if any: its menu has no "Details" row. */
   sheetLinkId: string | null;
   transcribingIds: Set<string>;
+  /** Links whose last transcription start failed without a link in the response. */
+  failedIds: Set<string>;
   onClose: () => void;
   onOpenSheet: (id: string) => void;
   onShowTranscript: (id: string) => void;
@@ -35,6 +37,7 @@ export function LinkActions({
   categories,
   sheetLinkId,
   transcribingIds,
+  failedIds,
   onClose,
   onOpenSheet,
   onShowTranscript,
@@ -155,6 +158,7 @@ export function LinkActions({
             onTranscribe(link);
           }}
           canTranscribe={isYouTubeUrl(link.url)}
+          startFailed={failedIds.has(link.id)}
           transcribing={transcribingIds.has(link.id)}
         />
       )}

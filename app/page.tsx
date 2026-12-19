@@ -287,6 +287,15 @@ export default function Home() {
     }
   }
 
+  const clearTranscriptionError = useCallback((linkId: string) => {
+    setTranscriptionErrors((prev) => {
+      if (!(linkId in prev)) return prev;
+      const { [linkId]: _removed, ...rest } = prev;
+      void _removed;
+      return rest;
+    });
+  }, []);
+
   async function handleTranscribeLink(link: Link) {
     const hasJob =
       Boolean(link.transcriptionJobId) && !["idle", "failed", "error", "cancelled"].includes(link.transcriptionStatus);
@@ -301,9 +310,24 @@ export default function Home() {
     if (!res.ok) {
       throw new Error(data.error ?? "Failed to transcribe link");
     }
+    clearTranscriptionError(link.id); // a start that worked ends any earlier failure, whichever screen started it
     if (data.link) return data.link as Link;
     return link;
   }
+
+  // Once a link's stored status is anything but "none", it speaks for itself: an old start error must not outlive that.
+  useEffect(() => {
+    setTranscriptionErrors((prev) => {
+      const stale = Object.keys(prev).filter((id) => {
+        const link = links.find((l) => l.id === id);
+        return !link || transcriptState(link) !== "none";
+      });
+      if (!stale.length) return prev;
+      const next = { ...prev };
+      for (const id of stale) delete next[id];
+      return next;
+    });
+  }, [links]);
 
   // From the action menu and the link sheet: start (or retry) a transcription and show its progress or error.
   async function startTranscription(link: Link) {
@@ -335,19 +359,14 @@ export default function Home() {
         throw new Error(data.error ?? "Failed to check transcription status");
       }
       if (data.link) setLinks((prev) => prev.map((l) => (l.id === linkId ? data.link : l)));
-      setTranscriptionErrors((prev) => {
-        if (!(linkId in prev)) return prev;
-        const { [linkId]: _removed, ...rest } = prev;
-        void _removed;
-        return rest;
-      });
+      clearTranscriptionError(linkId);
     } catch (err) {
       setTranscriptionErrors((prev) => ({
         ...prev,
         [linkId]: err instanceof Error ? err.message : "Failed to check transcription status",
       }));
     }
-  }, []);
+  }, [clearTranscriptionError]);
 
   // While a transcription runs, ask for its status every 8 seconds until it finishes.
   const activeJobIds = links
@@ -654,6 +673,7 @@ export default function Home() {
         categories={categories}
         sheetLinkId={sheetOpen ? sheetId : null}
         transcribingIds={transcribingIds}
+        failedIds={transcriptionErrorIds}
         onClose={closeMenu}
         onOpenSheet={openSheet}
         onShowTranscript={showTranscript}

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { CircleAlert, CircleCheck, ChevronRight, EllipsisVertical, ExternalLink, FileText, ImageOff, Link2, LoaderCircle } from "lucide-react";
 import { getDomain } from "@/lib/utils";
-import { formatShortDate, hasExpiringPreview, transcriptState } from "@/lib/links";
+import { effectiveTranscriptState, formatShortDate, hasExpiringPreview } from "@/lib/links";
 import { summaryHit } from "@/lib/text";
 import { categoryVars } from "./categoryStyle";
 import type { Link } from "./types";
@@ -33,9 +33,8 @@ const OWN_TAP = ".lv-row-more, .lv-bsel, .lv-over";
 export function LinkCard({ link, picked, selecting, query, colorOf, onPick, onOpenSheet, onOpenMenu, transcribing, failedIds }: Props) {
   const color = colorOf(link.categoryId);
   const isPicked = picked.has(link.id);
-  const stored = transcriptState(link);
-  const state =
-    transcribing.has(link.id) && stored !== "ready" ? "working" : stored === "none" && failedIds.has(link.id) ? "failed" : stored;
+  const stored = effectiveTranscriptState(link, failedIds.has(link.id));
+  const state = transcribing.has(link.id) && stored !== "ready" ? "working" : stored;
   const domain = getDomain(link.url);
   const hit = summaryHit(link, query);
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
