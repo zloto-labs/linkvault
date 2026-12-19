@@ -20,6 +20,7 @@ import { ThemeDialog } from "./components/ThemeDialog";
 import { DirectCategoryPicker, DirectTranscriptionPrompt } from "./components/DirectDialogs";
 import { categoryColor, categoryLabel, UNCATEGORIZED_COLOR } from "./components/categoryStyle";
 import { useStoredView } from "./components/useStoredView";
+import { subscribeImageRepair } from "./components/imageRepair";
 import { categoryTree, countLinks, linkMatches, linksInView, shelfOrder } from "@/lib/categories";
 import { isTranscriptionActive, transcriptState } from "@/lib/links";
 import { isValidUrl } from "@/lib/utils";
@@ -104,6 +105,15 @@ export default function Home() {
   }
 
   // The bookmarklet opens the app with ?url=...&title=... to save that page.
+  // A repaired picture (copied to our storage, or re-read from the page) replaces only the picture field.
+  useEffect(
+    () =>
+      subscribeImageRepair((linkId, metaImage) => {
+        setLinks((prev) => prev.map((l) => (l.id === linkId ? { ...l, metaImage } : l)));
+      }),
+    [],
+  );
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const url = params.get("url");
