@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { isValidUrl } from "@/lib/utils";
 import { copyLinkImageAfterResponse, deleteLinkImagesAfterResponse } from "@/lib/link-image";
 import { isBlobUrl } from "@/lib/image-hosts";
+import { shouldRejectRefreshImage } from "@/lib/login-wall";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -45,7 +46,22 @@ export async function PATCH(req: Request, { params }: Ctx) {
   if (wantsImage) {
     const refresh = body.refreshImage === true;
     if (refresh) {
-      updates.metaImage = body.metaImage;
+      // Same guard as the repair route: a login wall or a site-wide logo never replaces the stored picture.
+      const ctx = body.refreshContext && typeof body.refreshContext === "object" ? body.refreshContext : {};
+      const str = (v: unknown) => (typeof v === "string" ? v : null);
+      const stored = await db.select({ url: links.url }).from(links).where(eq(links.id, id)).limit(1);
+      const linkUrl = typeof updates.url === "string" ? updates.url : stored[0]?.url;
+      const reject =
+        typeof body.metaImage === "string" &&
+        !!linkUrl &&
+        shouldRejectRefreshImage({
+          linkUrl,
+          image: body.metaImage,
+          finalUrl: str(ctx.finalUrl),
+          ogUrl: str(ctx.ogUrl),
+          canonical: str(ctx.canonical),
+        });
+      if (!reject) updates.metaImage = body.metaImage;
     } else {
       const stored = await db.select({ metaImage: links.metaImage }).from(links).where(eq(links.id, id)).limit(1);
       const keepBlob = isBlobUrl(stored[0]?.metaImage) && !isBlobUrl(body.metaImage);

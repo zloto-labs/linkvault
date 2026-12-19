@@ -56,3 +56,18 @@ export function isGenericSiteImage(url: string | null | undefined): boolean {
   const host = u.hostname.toLowerCase();
   return GENERIC_IMAGES.some((g) => g.host.test(host) && g.path.test(u.pathname));
 }
+
+/** Refresh preview: true when the new picture must not replace the stored one. */
+export function shouldRejectRefreshImage(input: {
+  linkUrl: string;
+  image: string | null | undefined;
+  finalUrl?: string | null;
+  ogUrl?: string | null;
+  canonical?: string | null;
+}): boolean {
+  if (!input.image) return false;
+  return (
+    isGenericSiteImage(input.image) ||
+    looksLikeLoginWall({ linkUrl: input.linkUrl, finalUrl: input.finalUrl, ogUrl: input.ogUrl, canonical: input.canonical })
+  );
+}

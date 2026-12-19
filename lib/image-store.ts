@@ -33,7 +33,7 @@ export type ImageStoreDeps = {
   del: (urls: string[]) => Promise<void>;
   /** One GET with no redirect following. `address` is the already-checked IP the connection must use. */
   fetch: (url: string, init: { headers: Record<string, string>; signal: AbortSignal }, address: string) => Promise<Response>;
-  lookup: (host: string) => Promise<{ address: string }[]>;
+  lookup: (host: string) => Promise<{ address: string; family?: number }[]>;
 };
 
 /**
@@ -62,17 +62,22 @@ export function pinnedGet(
         }) as never,
       },
       (res) => {
-        const status = res.statusCode ?? 0;
-        const headers = new Headers();
-        for (const [k, v] of Object.entries(res.headers)) {
-          if (Array.isArray(v)) v.forEach((x) => headers.append(k, x));
-          else if (v !== undefined) headers.set(k, v);
+        try {
+          const status = res.statusCode ?? 0;
+          const headers = new Headers();
+          for (const [k, v] of Object.entries(res.headers)) {
+            if (Array.isArray(v)) v.forEach((x) => headers.append(k, x));
+            else if (v !== undefined) headers.set(k, v);
+          }
+          const bodyless = status < 200 || status === 204 || status === 205 || status === 304 || (status >= 300 && status < 400);
+          if (bodyless) res.resume();
+          resolve(
+            new Response(bodyless ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>), { status, headers }),
+          );
+        } catch (e) {
+          res.destroy();
+          reject(e);
         }
-        const bodyless = status < 200 || status === 204 || status === 205 || status === 304 || (status >= 300 && status < 400);
-        if (bodyless) res.resume();
-        resolve(
-          new Response(bodyless ? null : (Readable.toWeb(res) as unknown as ReadableStream<Uint8Array>), { status, headers }),
-        );
       },
     );
     req.on("error", reject);
@@ -99,7 +104,7 @@ export async function resolvePublicAddress(
   try {
     const answers = await resolve(host);
     if (answers.length === 0 || !answers.every((a) => !isPrivateAddress(a.address))) return null;
-    return answers[0].address;
+    return (answers.find((a) => a.family === 4) ?? answers[0]).address;
   } catch {
     return null;
   }
@@ -178,7 +183,7 @@ async function fetchImage(
     if (!address) return null;
     const res = await deps.fetch(
       url,
-      { headers: { "User-Agent": BROWSER_UA, Accept: "image/avif,image/webp,image/*,*/*;q=0.8" }, signal },
+      { headers: { "User-Agent": BROWSER_UA, "Accept-Encoding": "identity", Accept: "image/avif,image/webp,image/*,*/*;q=0.8" }, signal },
       address,
     );
     if (res.status >= 300 && res.status < 400) {

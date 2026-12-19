@@ -21,7 +21,7 @@ import {
   type ImageStoreDeps,
 } from "./image-store.ts";
 import { findRepairImage, type RepairDeps } from "./image-repair.ts";
-import { isGenericSiteImage, isLoginUrl, looksLikeLoginWall } from "./login-wall.ts";
+import { isGenericSiteImage, isLoginUrl, looksLikeLoginWall, shouldRejectRefreshImage } from "./login-wall.ts";
 
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -346,4 +346,46 @@ test("pinnedGet connects to the given address while keeping the real Host header
   } finally {
     server.close();
   }
+});
+
+test("a status outside 200-599 rejects cleanly instead of throwing", async () => {
+  const server = http.createServer((_req, res) => {
+    res.statusCode = 999;
+    res.end();
+  });
+  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+  const port = (server.address() as { port: number }).port;
+  try {
+    await assert.rejects(
+      pinnedGet(`http://pinned.invalid:${port}/a.png`, { headers: {}, signal: AbortSignal.timeout(3000) }, "127.0.0.1"),
+    );
+  } finally {
+    server.close();
+  }
+});
+
+test("an IPv4 answer is preferred over IPv6, and every answer is still validated", async () => {
+  const lk = (a: { address: string; family: number }[]) => async () => a;
+  assert.equal(
+    await resolvePublicAddress("https://example.com/a.png", lk([{ address: "2606:2800:220:1::1", family: 6 }, { address: "93.184.216.34", family: 4 }])),
+    "93.184.216.34",
+  );
+  assert.equal(
+    await resolvePublicAddress("https://example.com/a.png", lk([{ address: "2606:2800:220:1::1", family: 6 }])),
+    "2606:2800:220:1::1",
+  );
+  assert.equal(
+    await resolvePublicAddress("https://example.com/a.png", lk([{ address: "93.184.216.34", family: 4 }, { address: "10.0.0.1", family: 4 }])),
+    null,
+  );
+});
+
+test("refresh: generic logos and login walls are rejected, real pictures pass", () => {
+  const link = "https://www.instagram.com/p/abc/";
+  assert.equal(shouldRejectRefreshImage({ linkUrl: link, image: "https://static.cdninstagram.com/rsrc.php/logo.png" }), true);
+  assert.equal(
+    shouldRejectRefreshImage({ linkUrl: link, image: "https://cdn.example.com/x.jpg", finalUrl: "https://www.instagram.com/accounts/login/" }),
+    true,
+  );
+  assert.equal(shouldRejectRefreshImage({ linkUrl: link, image: "https://cdn.example.com/x.jpg", finalUrl: link }), false);
 });
