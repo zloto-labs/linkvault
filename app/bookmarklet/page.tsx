@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ArrowLeft, Bookmark, Copy, Check } from "lucide-react";
 import { BOOKMARKLET_SOURCE } from "../bookmarklet";
 
 export default function BookmarkletPage() {
-  const [origin, setOrigin] = useState("");
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
   const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
 
   const href = BOOKMARKLET_SOURCE(origin || "https://your-linkvault.example.com");
 

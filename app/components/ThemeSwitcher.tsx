@@ -1,10 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { Monitor, Sun, Moon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type Mode = "system" | "light" | "dark";
+
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
 
 function applyMode(mode: Mode) {
   const root = document.documentElement;
@@ -16,21 +27,17 @@ function applyMode(mode: Mode) {
     localStorage.setItem("theme", mode);
     root.classList.toggle("dark", mode === "dark");
   }
+  listeners.forEach((listener) => listener());
 }
 
 function readMode(): Mode {
-  if (typeof window === "undefined") return "system";
   const stored = localStorage.getItem("theme");
   if (stored === "light" || stored === "dark") return stored;
   return "system";
 }
 
 export function ThemeSwitcher() {
-  const [mode, setMode] = useState<Mode>("system");
-
-  useEffect(() => {
-    setMode(readMode());
-  }, []);
+  const mode = useSyncExternalStore<Mode>(subscribe, readMode, () => "system");
 
   // Keep system mode in sync when OS theme flips.
   useEffect(() => {
@@ -40,11 +47,6 @@ export function ThemeSwitcher() {
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
   }, [mode]);
-
-  function choose(next: Mode) {
-    applyMode(next);
-    setMode(next);
-  }
 
   const options: { value: Mode; label: string; icon: typeof Monitor }[] = [
     { value: "system", label: "System", icon: Monitor },
@@ -64,7 +66,7 @@ export function ThemeSwitcher() {
             <button
               key={value}
               type="button"
-              onClick={() => choose(value)}
+              onClick={() => applyMode(value)}
               className={cn(
                 "flex flex-col items-center justify-center gap-1 rounded-md px-2 py-2 text-xs transition-colors",
                 active
