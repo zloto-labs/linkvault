@@ -31,7 +31,10 @@ export function SearchBar({ value, onChange, autoFocus = false, label = "Search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") e.currentTarget.blur(); // results are live: done typing, so the keyboard and the focus hold on the bars end
+          // Results are live. On the phone layout Enter means "done typing": drop the keyboard. On desktop the
+          // field keeps focus, and Enter while an IME is composing only confirms the composition.
+          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+          if (window.matchMedia("(max-width: 860px)").matches) e.currentTarget.blur();
         }}
         placeholder="Search titles, links and summaries"
         aria-label={label}

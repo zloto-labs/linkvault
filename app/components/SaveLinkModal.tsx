@@ -51,6 +51,11 @@ function SaveLinkForm({
   const [summary, setSummary] = useState(editLink?.summary ?? "");
   const [categoryId, setCategoryId] = useState<string>(editLink?.categoryId ?? "");
   const [metaImage, setMetaImage] = useState<string>(editLink?.metaImage ?? "");
+  // The picture is only sent when the user changed it (Refetch). An untouched value may already be stale:
+  // the server can have swapped it for a permanent copy while this form was open.
+  const initialImage = editLink?.metaImage ?? "";
+  const imageChanged = metaImage !== initialImage;
+  const [imageRefreshed, setImageRefreshed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewData | null>(null);
@@ -76,7 +81,10 @@ function SaveLinkForm({
         // Always sync title + notes + image to the freshly-fetched preview.
         if (data.title) setTitle(data.title);
         if (data.description) setSummary(data.description);
-        if (data.image) setMetaImage(data.image);
+        if (data.image) {
+          setMetaImage(data.image);
+          setImageRefreshed(true);
+        }
       }
     } catch {
       // Silently fail — preview is optional
@@ -115,13 +123,16 @@ function SaveLinkForm({
 
     setSubmitting(true);
     try {
-      const payload = {
+      const payload: Record<string, unknown> = {
         url,
         title,
         summary: summary.trim() || null,
-        metaImage: metaImage.trim() || null,
         categoryId: categoryId || null,
       };
+      if (!isEdit || imageChanged) {
+        payload.metaImage = metaImage.trim() || null;
+        if (isEdit && imageRefreshed) payload.refreshImage = true; // explicit Refresh preview: may replace a Blob copy
+      }
 
       const res = await fetch(
         isEdit ? `/api/links/${editLink!.id}` : "/api/links",

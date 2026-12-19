@@ -279,10 +279,13 @@ export default function Home() {
       });
       if (!res.ok) return;
       const og = await res.json();
-      const updates: Record<string, string | null> = {};
+      const updates: Record<string, string | boolean | null> = {};
       if (og.title) updates.title = og.title;
       if (og.description) updates.summary = og.description;
-      if (og.image) updates.metaImage = og.image;
+      if (og.image) {
+        updates.metaImage = og.image;
+        updates.refreshImage = true; // the Refresh preview action may replace a stored copy
+      }
       if (Object.keys(updates).length === 0) return;
       const patchRes = await fetch(`/api/links/${link.id}`, {
         method: "PATCH",
