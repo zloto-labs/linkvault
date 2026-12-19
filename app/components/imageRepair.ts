@@ -5,7 +5,49 @@ import { shouldCopyWhileAlive } from "@/lib/image-hosts";
 
 // One call per link per page session, at most two in flight. The server route copies the picture to
 // our own storage (or re-reads the page for a fresh one) and returns the updated link.
+// A link the server could not repair is remembered in localStorage (linkId -> time) and skipped for a
+// day, so reloads do not keep hitting Instagram/Facebook for pictures that cannot be fetched.
 const MAX_IN_FLIGHT = 2;
+const FAIL_KEY = "lv-image-repair-failed";
+export const FAIL_TTL_MS = 24 * 60 * 60 * 1000;
+
+function readFailures(): Record<string, number> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAIL_KEY) ?? "{}");
+    return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function recentlyFailed(linkId: string): boolean {
+  const at = readFailures()[linkId];
+  return typeof at === "number" && Date.now() - at < FAIL_TTL_MS;
+}
+
+function rememberFailure(linkId: string) {
+  try {
+    const now = Date.now();
+    const all = readFailures();
+    all[linkId] = now;
+    for (const k of Object.keys(all)) if (now - all[k] >= FAIL_TTL_MS) delete all[k]; // drop expired entries
+    localStorage.setItem(FAIL_KEY, JSON.stringify(all));
+  } catch {
+    // storage unavailable (private mode, quota): fall back to the in-memory set only
+  }
+}
+
+function forgetFailure(linkId: string) {
+  try {
+    const all = readFailures();
+    if (linkId in all) {
+      delete all[linkId];
+      localStorage.setItem(FAIL_KEY, JSON.stringify(all));
+    }
+  } catch {
+    // ignore
+  }
+}
 const asked = new Set<string>();
 const waiting: string[] = [];
 let inFlight = 0;
@@ -26,6 +68,9 @@ async function run(linkId: string) {
       const data = await res.json();
       const metaImage = data?.link?.metaImage;
       if (typeof metaImage === "string") listeners.forEach((fn) => fn(linkId, metaImage));
+      forgetFailure(linkId);
+    } else if (res.status !== 401) {
+      rememberFailure(linkId); // 422 nothing fetchable, 504 too slow, 404 gone: do not retry for a day
     }
   } catch {
     // keep the picture as it is; the no-preview tile already covers a broken one
@@ -42,6 +87,7 @@ function pump() {
 export function requestImageRepair(linkId: string) {
   if (asked.has(linkId)) return;
   asked.add(linkId);
+  if (recentlyFailed(linkId)) return;
   waiting.push(linkId);
   pump();
 }

@@ -79,7 +79,7 @@ function resolveUrl(maybeRelative: string, base: string): string {
   }
 }
 
-async function fetchHtml(url: string): Promise<string | null> {
+async function fetchHtml(url: string, outer?: AbortSignal): Promise<{ html: string; finalUrl: string } | null> {
   for (const ua of CRAWLER_UAS) {
     try {
       const res = await fetch(url, {
@@ -90,7 +90,7 @@ async function fetchHtml(url: string): Promise<string | null> {
           "Accept-Language": "en-US,en;q=0.5",
         },
         redirect: "follow",
-        signal: AbortSignal.timeout(8000),
+        signal: outer ? AbortSignal.any([AbortSignal.timeout(8000), outer]) : AbortSignal.timeout(8000),
       });
       if (!res.ok) continue;
       const html = await res.text();
@@ -101,19 +101,21 @@ async function fetchHtml(url: string): Promise<string | null> {
       ) {
         continue;
       }
-      return html;
+      return { html, finalUrl: res.url || url };
     } catch {
+      if (outer?.aborted) return null;
       // try next UA
     }
   }
   return null;
 }
 
-export async function fetchOgData(url: string) {
+export async function fetchOgData(url: string, signal?: AbortSignal) {
   const ytId = extractYtVideoId(url);
 
-  const html = await fetchHtml(url);
-  if (!html) {
+  const fetched = await fetchHtml(url, signal);
+  const html = fetched?.html ?? null;
+  if (!fetched || !html) {
     if (ytId) {
       return {
         title: "YouTube Video",
@@ -121,6 +123,9 @@ export async function fetchOgData(url: string) {
         image: getYtThumbnail(ytId),
         siteName: "YouTube",
         summary: "YouTube Video",
+        finalUrl: null as string | null,
+        ogUrl: null as string | null,
+        canonical: null as string | null,
       };
     }
     return null;
@@ -184,5 +189,9 @@ export async function fetchOgData(url: string) {
     image: finalImage || null,
     siteName: siteName || (ytId ? "YouTube" : null),
     summary: summary || null,
+    // Where the request ended up and what the page says it is: lets callers spot a login wall.
+    finalUrl: fetched.finalUrl,
+    ogUrl: pick(tags, "og:url"),
+    canonical: html.match(/<link\s+[^>]*rel\s*=\s*["']canonical["'][^>]*>/i)?.[0]?.match(/href\s*=\s*["']([^"']+)["']/i)?.[1] ?? null,
   };
 }

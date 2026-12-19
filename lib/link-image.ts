@@ -2,7 +2,7 @@ import { after } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { links } from "@/lib/schema";
-import { copyImageToBlob } from "@/lib/image-store";
+import { copyImageToBlob, deleteLinkImages } from "@/lib/image-store";
 
 /**
  * After the response is sent, copy a freshly saved picture to Blob and swap it into the row.
@@ -18,5 +18,12 @@ export function copyLinkImageAfterResponse(linkId: string, sourceUrl: string | n
       .set({ metaImage: blobUrl })
       .where(and(eq(links.id, linkId), eq(links.metaImage, sourceUrl)))
       .catch(() => {});
+  });
+}
+
+/** After a link is deleted, remove its stored pictures from Blob (everything under links/<id>/). */
+export function deleteLinkImagesAfterResponse(linkId: string) {
+  after(async () => {
+    await deleteLinkImages(linkId).catch(() => {});
   });
 }

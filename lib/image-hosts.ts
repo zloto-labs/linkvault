@@ -39,7 +39,7 @@ export function shouldCopyWhileAlive(url: string | null | undefined): boolean {
   return !!url && isExpiringImageUrl(url) && !isBlobUrl(url);
 }
 
-function ipv4Private(a: number, b: number): boolean {
+function ipv4Private(a: number, b: number, c = -1): boolean {
   return (
     a === 0 ||
     a === 10 ||
@@ -48,32 +48,40 @@ function ipv4Private(a: number, b: number): boolean {
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
     (a === 192 && b === 168) ||
-    (a === 192 && b === 0) ||
+    (a === 192 && b === 0 && (c === 0 || c === 2)) || // 192.0.0.0/24 IETF protocol, 192.0.2.0/24 TEST-NET-1
     (a === 198 && (b === 18 || b === 19)) ||
     a >= 224
   );
+}
+
+function isNat64(ip: string): boolean {
+  const parts = ip.split(":");
+  return parseInt(parts[0] || "0", 16) === 0x64 && parseInt(parts[1] || "0", 16) === 0xff9b;
 }
 
 /** True for loopback, private, link-local, CGNAT, multicast and unspecified addresses (v4 and v6). */
 export function isPrivateAddress(address: string): boolean {
   const ip = address.trim().toLowerCase().replace(/^\[|\]$/g, "");
   const v4 = ip.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (v4) return ipv4Private(Number(v4[1]), Number(v4[2]));
+  if (v4) return ipv4Private(Number(v4[1]), Number(v4[2]), Number(v4[3]));
   if (!ip.includes(":")) return true; // not an IP at all: refuse
   const mapped = ip.match(/^::ffff:(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (mapped) return ipv4Private(Number(mapped[1]), Number(mapped[2]));
+  if (mapped) return ipv4Private(Number(mapped[1]), Number(mapped[2]), Number(mapped[3]));
   const mappedHex = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
   if (mappedHex) {
     const hi = parseInt(mappedHex[1], 16);
-    return ipv4Private(hi >> 8, hi & 255);
+    return ipv4Private(hi >> 8, hi & 255, parseInt(mappedHex[2], 16) >> 8);
   }
   if (ip === "::" || ip === "::1") return true;
   const first = parseInt(ip.split(":")[0] || "0", 16);
   return (
     (first & 0xfe00) === 0xfc00 || // fc00::/7 unique local
     (first & 0xffc0) === 0xfe80 || // fe80::/10 link-local
+    (first & 0xffc0) === 0xfec0 || // fec0::/10 site-local (deprecated)
     (first & 0xff00) === 0xff00 || // multicast
-    first === 0 // ::/8 incl. ::x.x.x.x and 64:ff9b-style leftovers
+    first === 0x2002 || // 2002::/16 6to4 (embeds an arbitrary IPv4)
+    (first === 0x64 && isNat64(ip)) || // 64:ff9b::/96 NAT64 (embeds an arbitrary IPv4)
+    first === 0 // ::/8 incl. ::x.x.x.x
   );
 }
 
