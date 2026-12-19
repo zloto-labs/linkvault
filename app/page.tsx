@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bookmark, Loader2 } from "lucide-react";
 import { SearchBar } from "./components/SearchBar";
 import { Sidebar } from "./components/Sidebar";
@@ -315,12 +315,17 @@ export default function Home() {
     return link;
   }
 
-  // Once a link's stored status is anything but "none", it speaks for itself: an old start error must not outlive that.
+  // When a link's own stored state changes to anything but "failed", an old start error must not outlive that.
+  // Other links changing (a poll) leaves it alone, so a failed retry keeps its message.
+  const seenStates = useRef(new Map<string, string>());
   useEffect(() => {
+    const before = seenStates.current;
+    const now = new Map(links.map((l) => [l.id, transcriptState(l)]));
+    seenStates.current = now;
     setTranscriptionErrors((prev) => {
       const stale = Object.keys(prev).filter((id) => {
-        const link = links.find((l) => l.id === id);
-        return !link || transcriptState(link) !== "none";
+        const state = now.get(id);
+        return state === undefined || (before.get(id) !== state && state !== "failed");
       });
       if (!stale.length) return prev;
       const next = { ...prev };
@@ -588,6 +593,7 @@ export default function Home() {
     );
   }
 
+  // The hook toggles data-lv-bars on this element itself; it is not rendered here, so React never resets it.
   const rootClass = ["lv-app", sheetOpen && "lv-open", selecting && "lv-selecting"].filter(Boolean).join(" ");
 
   return (
