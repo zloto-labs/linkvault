@@ -7,9 +7,12 @@ type Props = {
   value: string;
   onChange: (v: string) => void;
   autoFocus?: boolean;
+  /** Accessible name; the phone and computer fields are told apart by it in tests. */
+  label?: string;
 };
 
-export function SearchBar({ value, onChange, autoFocus = false }: Props) {
+// The search field. A × clears the query (and keeps focus in the field).
+export function SearchBar({ value, onChange, autoFocus = false, label = "Search" }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -19,25 +22,29 @@ export function SearchBar({ value, onChange, autoFocus = false }: Props) {
   }, [autoFocus]);
 
   return (
-    <div className="relative w-full">
-      <Search className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
+    <label className="lv-search">
+      <Search />
       <input
         ref={inputRef}
         type="search"
+        enterKeyHint="search"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Search links by title, URL, or summary…"
-        className="w-full rounded-full border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.03] py-3 pl-12 pr-12 text-base text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 outline-none transition-all focus:border-indigo-500/60 focus:bg-zinc-100 dark:focus:bg-white/[0.06]"
+        placeholder="Search titles, links and summaries"
+        aria-label={label}
       />
-      {value && (
-        <button
-          onClick={() => onChange("")}
-          className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-zinc-500 hover:bg-zinc-200 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-zinc-100"
-          aria-label="Clear search"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      )}
-    </div>
+      <button
+        type="button"
+        className="lv-clr"
+        aria-label="Clear search"
+        title="Clear search"
+        onClick={() => {
+          onChange("");
+          inputRef.current?.focus();
+        }}
+      >
+        <X />
+      </button>
+    </label>
   );
 }

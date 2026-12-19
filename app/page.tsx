@@ -1,112 +1,94 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import Image from "next/image";
-import {
-  Loader2,
-  Bookmark,
-  Menu,
-  ChevronDown,
-  ChevronRight,
-  Search,
-  ArrowRight,
-  ClipboardPaste,
-  FolderPlus,
-  Check,
-  FileText,
-  ChevronsDownUp,
-  ChevronsUpDown,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Bookmark, Loader2 } from "lucide-react";
 import { SearchBar } from "./components/SearchBar";
-import { CategoryDropdown } from "./components/CategoryDropdown";
-import { CategoryGroup } from "./components/CategoryGroup";
-import { LinkCard } from "./components/LinkCard";
+import { Sidebar } from "./components/Sidebar";
+import { MobileChrome } from "./components/MobileChrome";
+import { MobileMenu } from "./components/MobileMenu";
+import { CategoryBand } from "./components/CategoryBand";
+import { CategoriesDialog } from "./components/CategoriesDialog";
+import { CategoryActions } from "./components/CategoryActions";
+import { LinkGrid, Shelf } from "./components/Shelf";
+import type { CardContext } from "./components/LinkCard";
+import { LinkSheet } from "./components/LinkSheet";
+import { LinkActions, type MenuTarget } from "./components/LinkActions";
 import { SaveLinkModal } from "./components/SaveLinkModal";
 import { AddCategoryModal } from "./components/AddCategoryModal";
 import { BulkMoveBar } from "./components/BulkMoveBar";
-import { Sidebar } from "./components/Sidebar";
+import { ThemeDialog } from "./components/ThemeDialog";
+import { DirectCategoryPicker, DirectTranscriptionPrompt } from "./components/DirectDialogs";
+import { categoryColor, categoryLabel, UNCATEGORIZED_COLOR } from "./components/categoryStyle";
+import { useStoredView } from "./components/useStoredView";
+import { categoryTree, countLinks, linkMatches, linksInView, shelfOrder } from "@/lib/categories";
+import { isTranscriptionActive, transcriptState } from "@/lib/links";
 import { isValidUrl } from "@/lib/utils";
 import { isYouTubeUrl } from "@/lib/youtube-url";
-import type { Category, CategoryNode, Link } from "./components/types";
+import type { Category, Link } from "./components/types";
 
-const STORAGE_KEY = "linkvault:ui-state";
-
-type PersistedState = {
-  activeCategoryIds: string[];
-  uncategorizedOpen: boolean;
-  collapsedCategoryIds: string[];
-};
-
-function loadPersistedState(): PersistedState {
-  if (typeof window === "undefined") {
-    return { activeCategoryIds: [], uncategorizedOpen: true, collapsedCategoryIds: [] };
-  }
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { activeCategoryIds: [], uncategorizedOpen: true, collapsedCategoryIds: [] };
-    const parsed = JSON.parse(raw) as Partial<PersistedState> & { activeCategoryId?: string };
-    return {
-      activeCategoryIds: Array.isArray(parsed.activeCategoryIds)
-        ? parsed.activeCategoryIds.filter((id): id is string => typeof id === "string")
-        : typeof parsed.activeCategoryId === "string" ? [parsed.activeCategoryId] : [],
-      uncategorizedOpen: parsed.uncategorizedOpen ?? true,
-      collapsedCategoryIds: Array.isArray(parsed.collapsedCategoryIds)
-        ? parsed.collapsedCategoryIds
-        : [],
-    };
-  } catch {
-    return { activeCategoryIds: [], uncategorizedOpen: true, collapsedCategoryIds: [] };
-  }
-}
+// The home page shows a shelf per category (All links), or the links of one category as a grid.
+const SHELF_CARDS = 12;
 
 export default function Home() {
   const [links, setLinks] = useState<Link[]>([]);
-  const [selectedLinkIds, setSelectedLinkIds] = useState<Set<string>>(new Set());
-  const [bulkMoving, setBulkMoving] = useState(false);
-  const selectedExistingIds = links.filter(link => selectedLinkIds.has(link.id)).map(link => link.id);
-
-  function toggleLinkSelection(id: string) {
-    if (bulkMoving) return;
-    setSelectedLinkIds(previous => {
-      const next = new Set(previous);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-
-  function handleBulkDeleted(ids: string[]) {
-    const deleted = new Set(ids);
-    setLinks(previous => previous.filter(link => !deleted.has(link.id)));
-    setSelectedLinkIds(previous => new Set([...previous].filter(id => !deleted.has(id))));
-  }
-
-  function handleBulkMoved(moved: Link[]) {
-    const byId = new Map(moved.map(link => [link.id, link]));
-    setLinks(previous => previous.map(link => byId.get(link.id) ?? link));
-    setSelectedLinkIds(previous => new Set([...previous].filter(id => !byId.has(id))));
-  }
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [view, setView] = useStoredView();
   const [search, setSearch] = useState("");
-  const [activeCategoryIds, setActiveCategoryIds] = useState<string[]>([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  const [selectedLinkIds, setSelectedLinkIds] = useState<Set<string>>(new Set());
+  const [selecting, setSelecting] = useState(false);
+  const [bulkMoving, setBulkMoving] = useState(false);
+
+  const [sheetId, setSheetId] = useState<string | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [transcriptScroll, setTranscriptScroll] = useState(0);
+  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
+  const [categoryActionsOpen, setCategoryActionsOpen] = useState(false);
+
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [uncategorizedOpen, setUncategorizedOpen] = useState(true);
-  const [collapsedCategoryIds, setCollapsedCategoryIds] = useState<Set<string>>(
-    new Set(),
-  );
   const [prefillUrl, setPrefillUrl] = useState("");
   const [prefillTitle, setPrefillTitle] = useState("");
   const [editingLink, setEditingLink] = useState<Link | null>(null);
+
   const [directSavedLink, setDirectSavedLink] = useState<Link | null>(null);
   const [pendingDirectTranscriptionLink, setPendingDirectTranscriptionLink] = useState<Link | null>(null);
   const [startingDirectTranscription, setStartingDirectTranscription] = useState(false);
   const [directTranscriptionError, setDirectTranscriptionError] = useState<string | null>(null);
   const [assigningDirectCategoryId, setAssigningDirectCategoryId] = useState<string | null>(null);
   const [directAssignError, setDirectAssignError] = useState<string | null>(null);
-  const [hydrated, setHydrated] = useState(false);
+
+  const [transcribingIds, setTranscribingIds] = useState<Set<string>>(new Set());
+  const [transcriptionErrors, setTranscriptionErrors] = useState<Record<string, string>>({});
+
+  const selectedExistingIds = links.filter((link) => selectedLinkIds.has(link.id)).map((link) => link.id);
+
+  function toggleLinkSelection(id: string) {
+    if (bulkMoving) return;
+    setSelectedLinkIds((previous) => {
+      const next = new Set(previous);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function handleBulkDeleted(ids: string[]) {
+    const deleted = new Set(ids);
+    setLinks((previous) => previous.filter((link) => !deleted.has(link.id)));
+    setSelectedLinkIds((previous) => new Set([...previous].filter((id) => !deleted.has(id))));
+  }
+
+  function handleBulkMoved(moved: Link[]) {
+    const byId = new Map(moved.map((link) => [link.id, link]));
+    setLinks((previous) => previous.map((link) => byId.get(link.id) ?? link));
+    setSelectedLinkIds((previous) => new Set([...previous].filter((id) => !byId.has(id))));
+  }
 
   function openNewLink() {
     setEditingLink(null);
@@ -120,63 +102,18 @@ export default function Home() {
     setSaveModalOpen(true);
   }
 
-  function toggleCategoryCollapsed(id: string) {
-    setCollapsedCategoryIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleCollapseAll() {
-    // If anything is currently expanded, collapse everything; otherwise expand.
-    const anyExpanded =
-      uncategorizedOpen ||
-      categories.some((c) => !collapsedCategoryIds.has(c.id));
-    if (anyExpanded) {
-      setCollapsedCategoryIds(new Set(categories.map((c) => c.id)));
-      setUncategorizedOpen(false);
-    } else {
-      setCollapsedCategoryIds(new Set());
-      setUncategorizedOpen(true);
-    }
-  }
-
-  // Load persisted UI state once on mount.
-  useEffect(() => {
-    const persisted = loadPersistedState();
-    setActiveCategoryIds(persisted.activeCategoryIds);
-    setUncategorizedOpen(persisted.uncategorizedOpen);
-    setCollapsedCategoryIds(new Set(persisted.collapsedCategoryIds));
-    setHydrated(true);
-  }, []);
-
-  // Persist whenever the relevant slice changes (after hydration).
-  useEffect(() => {
-    if (!hydrated) return;
-    const payload: PersistedState = {
-      activeCategoryIds,
-      uncategorizedOpen,
-      collapsedCategoryIds: [...collapsedCategoryIds],
-    };
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // storage unavailable — ignore
-    }
-  }, [hydrated, activeCategoryIds, uncategorizedOpen, collapsedCategoryIds]);
-
+  // The bookmarklet opens the app with ?url=...&title=... to save that page.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const url = params.get("url");
-    const title = params.get("title");
-    if (url) {
+    if (!url) return;
+    const title = params.get("title") ?? "";
+    window.history.replaceState({}, "", window.location.pathname);
+    queueMicrotask(() => {
       setPrefillUrl(url);
-      setPrefillTitle(title ?? "");
+      setPrefillTitle(title);
       setSaveModalOpen(true);
-      window.history.replaceState({}, "", window.location.pathname);
-    }
+    });
   }, []);
 
   useEffect(() => {
@@ -186,10 +123,7 @@ export default function Home() {
   async function refresh() {
     setLoading(true);
     try {
-      const [linksRes, catsRes] = await Promise.all([
-        fetch("/api/links"),
-        fetch("/api/categories"),
-      ]);
+      const [linksRes, catsRes] = await Promise.all([fetch("/api/links"), fetch("/api/categories")]);
       const linksData = await linksRes.json();
       const catsData = await catsRes.json();
       setLinks(linksData.links ?? []);
@@ -199,49 +133,26 @@ export default function Home() {
     }
   }
 
-  const categoriesById = useMemo(
-    () => new Map(categories.map((c) => [c.id, c])),
-    [categories],
-  );
+  const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories]);
+  const counts = useMemo(() => countLinks(categories, links), [categories, links]);
 
-  const filteredLinks = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return links.filter((link) => {
-      if (activeCategoryIds.length > 0 && !activeCategoryIds.includes(link.categoryId ?? "")) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        link.title.toLowerCase().includes(q) ||
-        link.url.toLowerCase().includes(q) ||
-        (link.summary ?? "").toLowerCase().includes(q)
-      );
-    });
-  }, [links, search, activeCategoryIds]);
+  // A saved category that no longer exists falls back to All links.
+  const currentView = view === "all" || view === "none" || categoriesById.has(view) || loading ? view : "all";
+  const category = categoriesById.get(currentView) ?? null;
+  const query = search.trim();
 
-  const tree = useMemo<CategoryNode[]>(() => {
-    const nodes = new Map<string, CategoryNode>();
-    for (const c of categories) {
-      if (activeCategoryIds.length > 0 && !activeCategoryIds.includes(c.id)) continue;
-      nodes.set(c.id, { ...c, children: [], links: [] });
-    }
-    for (const link of filteredLinks) {
-      if (link.categoryId && nodes.has(link.categoryId)) {
-        nodes.get(link.categoryId)!.links.push(link);
-      }
-    }
-    const roots: CategoryNode[] = [];
-    for (const node of nodes.values()) {
-      if (node.parentId && nodes.has(node.parentId)) {
-        nodes.get(node.parentId)!.children.push(node);
-      } else {
-        roots.push(node);
-      }
-    }
-    return roots;
-  }, [categories, filteredLinks, activeCategoryIds]);
+  const baseLinks = useMemo(() => linksInView(currentView, categories, links), [currentView, categories, links]);
+  const results = useMemo(() => (query ? baseLinks.filter((l) => linkMatches(l, query)) : baseLinks), [baseLinks, query]);
+  const readyInView = baseLinks.filter((l) => transcriptState(l) === "ready").length;
 
-  const uncategorizedLinks = filteredLinks.filter((l) => !l.categoryId);
+  function selectView(next: string) {
+    setView(next);
+    setSelectedLinkIds(new Set());
+    setSelecting(false);
+    window.scrollTo(0, 0);
+  }
+
+  // ---- link actions (the handlers the page always had) ----
 
   async function handleDirectSaveLink(url: string): Promise<Link> {
     const trimmed = url.trim();
@@ -272,13 +183,7 @@ export default function Home() {
     const res = await fetch("/api/links", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        url: trimmed,
-        title,
-        summary,
-        metaImage,
-        categoryId: null,
-      }),
+      body: JSON.stringify({ url: trimmed, title, summary, metaImage, categoryId: null }),
     });
 
     if (!res.ok) {
@@ -326,29 +231,24 @@ export default function Home() {
 
   async function handleDeleteLink(id: string) {
     setLinks((prev) => prev.filter((l) => l.id !== id));
+    setSheetOpen((open) => (open && sheetId === id ? false : open));
     await fetch(`/api/links/${id}`, { method: "DELETE" });
   }
 
   async function handleToggleChecked(id: string, checked: boolean) {
-    setLinks((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, checked } : l)),
-    );
+    setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, checked } : l)));
     const res = await fetch(`/api/links/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ checked }),
     });
     if (!res.ok) {
-      setLinks((prev) =>
-        prev.map((l) => (l.id === id ? { ...l, checked: !checked } : l)),
-      );
+      setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, checked: !checked } : l)));
     }
   }
 
   async function handleMoveLink(id: string, categoryId: string | null) {
-    setLinks((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, categoryId } : l)),
-    );
+    setLinks((prev) => prev.map((l) => (l.id === id ? { ...l, categoryId } : l)));
     await fetch(`/api/links/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
@@ -377,17 +277,15 @@ export default function Home() {
       });
       if (!patchRes.ok) return;
       const data = await patchRes.json();
-      setLinks((prev) =>
-        prev.map((l) => (l.id === link.id ? data.link : l)),
-      );
+      setLinks((prev) => prev.map((l) => (l.id === link.id ? data.link : l)));
     } catch {
       // ignore — refresh is opt-in, user can retry
     }
   }
 
   async function handleTranscribeLink(link: Link) {
-    const hasJob = Boolean(link.transcriptionJobId) &&
-      !["idle", "failed", "error", "cancelled"].includes(link.transcriptionStatus);
+    const hasJob =
+      Boolean(link.transcriptionJobId) && !["idle", "failed", "error", "cancelled"].includes(link.transcriptionStatus);
     const res = await fetch(`/api/links/${link.id}/transcription`, {
       method: hasJob ? "GET" : "POST",
       headers: { "Content-Type": "application/json" },
@@ -403,18 +301,62 @@ export default function Home() {
     return link;
   }
 
-  async function handlePollTranscription(linkId: string) {
-    const res = await fetch(`/api/links/${linkId}/transcription`, { cache: "no-store" });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error(data.error ?? "Failed to check transcription status");
+  // From the action menu and the link sheet: start (or retry) a transcription and show its progress or error.
+  async function startTranscription(link: Link) {
+    setTranscribingIds((prev) => new Set(prev).add(link.id));
+    setTranscriptionErrors((prev) => {
+      const { [link.id]: _removed, ...rest } = prev;
+      void _removed;
+      return rest;
+    });
+    try {
+      await handleTranscribeLink(link);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to transcribe link";
+      setTranscriptionErrors((prev) => ({ ...prev, [link.id]: message }));
+    } finally {
+      setTranscribingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(link.id);
+        return next;
+      });
     }
-    if (data.link) {
-      setLinks((prev) => prev.map((l) => (l.id === linkId ? data.link : l)));
-      return data.link as Link;
-    }
-    return null;
   }
+
+  const pollTranscription = useCallback(async (linkId: string) => {
+    try {
+      const res = await fetch(`/api/links/${linkId}/transcription`, { cache: "no-store" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error ?? "Failed to check transcription status");
+      }
+      if (data.link) setLinks((prev) => prev.map((l) => (l.id === linkId ? data.link : l)));
+      setTranscriptionErrors((prev) => {
+        if (!(linkId in prev)) return prev;
+        const { [linkId]: _removed, ...rest } = prev;
+        void _removed;
+        return rest;
+      });
+    } catch (err) {
+      setTranscriptionErrors((prev) => ({
+        ...prev,
+        [linkId]: err instanceof Error ? err.message : "Failed to check transcription status",
+      }));
+    }
+  }, []);
+
+  // While a transcription runs, ask for its status every 8 seconds until it finishes.
+  const activeJobIds = links
+    .filter((l) => l.transcriptionJobId && isTranscriptionActive(l.transcriptionStatus))
+    .map((l) => l.id)
+    .sort()
+    .join(",");
+  useEffect(() => {
+    if (!activeJobIds) return;
+    const ids = activeJobIds.split(",");
+    const timer = window.setInterval(() => ids.forEach((id) => void pollTranscription(id)), 8000);
+    return () => window.clearInterval(timer);
+  }, [activeJobIds, pollTranscription]);
 
   async function handleDirectTranscriptionStart() {
     if (!pendingDirectTranscriptionLink || startingDirectTranscription) return;
@@ -425,9 +367,7 @@ export default function Home() {
       await handleTranscribeLink(pendingDirectTranscriptionLink);
       setPendingDirectTranscriptionLink(null);
     } catch (err) {
-      setDirectTranscriptionError(
-        err instanceof Error ? err.message : "Failed to start transcription",
-      );
+      setDirectTranscriptionError(err instanceof Error ? err.message : "Failed to start transcription");
     } finally {
       setStartingDirectTranscription(false);
     }
@@ -435,9 +375,8 @@ export default function Home() {
 
   async function handleDeleteCategory(id: string) {
     setCategories((prev) => prev.filter((c) => c.id !== id));
-    setLinks((prev) =>
-      prev.map((l) => (l.categoryId === id ? { ...l, categoryId: null } : l)),
-    );
+    setLinks((prev) => prev.map((l) => (l.categoryId === id ? { ...l, categoryId: null } : l)));
+    if (currentView === id) selectView("all");
     await fetch(`/api/categories/${id}`, { method: "DELETE" });
   }
 
@@ -457,178 +396,293 @@ export default function Home() {
     setCategories((prev) => [...prev, cat]);
   }
 
-  return (
-    <div className="min-h-full bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100">
-      <header className="border-b border-zinc-200 dark:border-white/10 bg-white/80 dark:bg-zinc-950/80 backdrop-blur sticky top-0 z-30">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="rounded-lg p-2 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-zinc-100"
-              aria-label="Open sidebar"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="flex items-center gap-2">
-              <Image
-                src="/logo-mark.png"
-                alt=""
-                width={96}
-                height={96}
-                priority
-                className="h-9 w-9"
-              />
-              <span className="text-xl tracking-tight text-zinc-900 dark:text-zinc-100">
-                <span className="font-semibold">Link</span>
-                <span className="font-bold">Vault</span>
-              </span>
-            </div>
-          </div>
-          <button
-            onClick={() => setSearchOpen((v) => !v)}
-            className={`rounded-lg p-2 transition-colors ${
-              searchOpen || search
-                ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300"
-                : "text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-zinc-100"
-            }`}
-            aria-label="Open search"
-            aria-pressed={searchOpen}
-          >
-            <Search className="h-5 w-5" />
-          </button>
-        </div>
-      </header>
+  // ---- sheet, menu and scroll lock ----
 
-      <main className="mx-auto max-w-5xl px-4 py-6 sm:px-6 space-y-6">
-        <DirectAddLinkBar onSave={handleDirectSaveLink} />
+  const openSheet = useCallback((id: string) => {
+    setSheetId(id);
+    setSheetOpen(true);
+  }, []);
+  // "Transcript ready" in the action menu: open the sheet (or keep it open) and scroll to the transcript.
+  const showTranscript = useCallback((id: string) => {
+    setSheetId(id);
+    setSheetOpen(true);
+    setTranscriptScroll((n) => n + 1);
+  }, []);
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const closeMenu = useCallback(() => setMenuTarget(null), []);
+  const sheetLink = links.find((l) => l.id === sheetId) ?? null;
 
-        {(searchOpen || search) && (
-          <SearchBar value={search} onChange={setSearch} autoFocus={searchOpen} />
-        )}
+  const locked = sheetOpen;
+  useEffect(() => {
+    document.body.classList.toggle("lv-lock", locked);
+    return () => document.body.classList.remove("lv-lock");
+  }, [locked]);
 
-        {(categories.length > 0 || links.length > 0) && (
-          <div className="flex items-center gap-2">
-            <div className="flex-1">
-              <CategoryDropdown
-                categories={categories}
-                activeIds={activeCategoryIds}
-                onSelect={setActiveCategoryIds}
-              />
-            </div>
-            {(() => {
-              const anyExpanded =
-                uncategorizedOpen ||
-                categories.some((c) => !collapsedCategoryIds.has(c.id));
-              const Icon = anyExpanded ? ChevronsDownUp : ChevronsUpDown;
-              return (
-                <button
-                  type="button"
-                  onClick={toggleCollapseAll}
-                  aria-label={anyExpanded ? "Collapse all" : "Expand all"}
-                  title={anyExpanded ? "Collapse all" : "Expand all"}
-                  className="shrink-0 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.03] p-2 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06] transition-colors"
-                >
-                  <Icon className="h-5 w-5" />
-                </button>
-              );
-            })()}
-          </div>
-        )}
+  // ---- what to draw ----
 
-        {loading ? (
-          <div className="flex items-center justify-center py-24 text-zinc-500">
-            <Loader2 className="h-6 w-6 animate-spin" />
-          </div>
-        ) : (
+  const cards: CardContext = {
+    picked: selectedLinkIds,
+    selecting,
+    query,
+    colorOf: (categoryId) => categoryColor(categoryId ? categoriesById.get(categoryId) : null),
+    onPick: toggleLinkSelection,
+    onOpenSheet: openSheet,
+    onOpenMenu: (id) => setMenuTarget({ id, view: "actions" }),
+  };
+
+  const isCategoryView = category !== null;
+  const viewName = currentView === "all" ? "All links" : currentView === "none" ? "Uncategorized" : category ? categoryLabel(category) : "";
+  const bandColor = category ? category.color : currentView === "none" ? UNCATEGORIZED_COLOR : "#71717a";
+  const parent = category?.parentId ? (categoriesById.get(category.parentId) ?? null) : null;
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+  let sub: React.ReactNode;
+  if (query) {
+    sub = (
+      <>
+        <b>{results.length}</b> {results.length === 1 ? "result" : "results"} for “{query}”
+        {currentView === "all" ? "" : <> in <span dir="auto">{viewName}</span></>}
+      </>
+    );
+  } else if (currentView === "all") {
+    const withTranscript = links.filter((l) => transcriptState(l) === "ready").length;
+    sub = (
+      <>
+        <b>{links.length}</b> links · <b>{categories.length}</b> categories · <b>{withTranscript}</b> with a transcript
+      </>
+    );
+  } else {
+    sub = (
+      <>
+        <b>{baseLinks.length}</b> {baseLinks.length === 1 ? "link" : "links"}
+        {readyInView > 0 && (
           <>
-            {links.length === 0 ? (
-              <EmptyState onAdd={openNewLink} />
-            ) : (
-              <div className="space-y-4">
-                {selectedExistingIds.length > 0 && (
-                  <BulkMoveBar selectedIds={selectedExistingIds} categories={categories} busy={bulkMoving} onBusy={setBulkMoving} onClear={() => setSelectedLinkIds(new Set())} onMoved={handleBulkMoved} onDeleted={handleBulkDeleted} onCategoryCreated={handleCategorySaved} />
-                )}
-                {tree.map((node) => (
-                  <CategoryGroup
-                    key={node.id}
-                    node={node}
-                    selectedIds={selectedLinkIds}
-                    selectionDisabled={bulkMoving}
-                    onSelectLink={toggleLinkSelection}
-                    categoriesById={categoriesById}
-                    categories={categories}
-                    collapsed={collapsedCategoryIds}
-                    onToggleCollapsed={toggleCategoryCollapsed}
-                    onDeleteLink={handleDeleteLink}
-                    onDeleteCategory={handleDeleteCategory}
-                    onEditLink={handleEditLink}
-                    onMoveLink={handleMoveLink}
-                    onCategoryCreated={handleCategorySaved}
-                    onToggleChecked={handleToggleChecked}
-                    onRefreshLink={handleRefreshLink}
-                    onTranscribeLink={handleTranscribeLink}
-                    onPollTranscription={handlePollTranscription}
-                  />
-                ))}
-                {uncategorizedLinks.length > 0 && (
-                  <section className="rounded-2xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.02]">
-                    <button
-                      onClick={() => setUncategorizedOpen((v) => !v)}
-                      className="flex w-full items-center gap-3 px-4 py-3 text-left"
-                    >
-                      {uncategorizedOpen ? (
-                        <ChevronDown className="h-4 w-4 text-zinc-500" />
-                      ) : (
-                        <ChevronRight className="h-4 w-4 text-zinc-500" />
-                      )}
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-300 dark:bg-zinc-700 px-3 py-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                        Uncategorized
-                      </span>
-                      <span className="text-xs text-zinc-500">
-                        {uncategorizedLinks.length}
-                      </span>
-                    </button>
-                    {uncategorizedOpen && (
-                      <div className="space-y-3 px-4 pb-4">
-                        {uncategorizedLinks.map((link, index) => (
-                          <LinkCard
-                            position={index + 1}
-                            key={link.id}
-                            link={link}
-                            selected={selectedLinkIds.has(link.id)}
-                            selectionDisabled={bulkMoving}
-                            onSelect={toggleLinkSelection}
-                            categories={categories}
-                            onDelete={handleDeleteLink}
-                            onEdit={handleEditLink}
-                            onMove={handleMoveLink}
-                            onCategoryCreated={handleCategorySaved}
-                            onToggleChecked={handleToggleChecked}
-                            onRefresh={handleRefreshLink}
-                            onTranscribe={handleTranscribeLink}
-                            onPollTranscription={handlePollTranscription}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )}
-                {filteredLinks.length === 0 && (
-                  <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-white/10 p-8 text-center text-sm text-zinc-500">
-                    No links match your search.
-                  </div>
-                )}
-              </div>
-            )}
+            {" "}· <b>{readyInView}</b> with a transcript
           </>
         )}
+        {parent && (
+          <span className="lv-inpar">
+            in{" "}
+            <button type="button" className="lv-plink" dir="auto" onClick={() => selectView(parent.id)}>
+              {categoryLabel(parent)}
+            </button>
+          </span>
+        )}
+      </>
+    );
+  }
+
+  const kids = category && !query
+    ? categoryTree(categories)
+        .map((row) => row.category)
+        .filter((c) => c.parentId === category.id)
+        .map((c) => ({ category: c, count: counts.total.get(c.id) ?? 0 }))
+    : [];
+
+  const exportHref = isCategoryView && readyInView > 0 && !query ? `/api/categories/${category!.id}/transcripts.txt` : null;
+
+  let content: React.ReactNode;
+  if (loading) {
+    content = (
+      <div className="lv-loading">
+        <Loader2 className="lv-spin" />
+      </div>
+    );
+  } else if (links.length === 0) {
+    content = (
+      <div className="lv-grid">
+        <div className="lv-empty">
+          <Bookmark />
+          <h2>No links yet</h2>
+          <p>Save your first link to get started.</p>
+          <button type="button" className="lv-primary" onClick={openNewLink}>
+            Save a link
+          </button>
+        </div>
+      </div>
+    );
+  } else if (currentView === "all" && !query) {
+    const shelves = shelfOrder(categories, links, (id) => (counts.own.get(id) ?? 0) > 0);
+    content = (
+      <div className="lv-shelves">
+        {shelves.map(({ id, category: shelfCategory }) => {
+          const items = links.filter((l) => (l.categoryId ?? null) === id);
+          const total = counts.total.get(id) ?? items.length; // a parent's count includes its children, as in the sidebar
+          const drawn = items.slice(0, SHELF_CARDS);
+          return (
+            <Shelf
+              key={id ?? "none"}
+              category={shelfCategory}
+              parent={shelfCategory?.parentId ? (categoriesById.get(shelfCategory.parentId) ?? null) : null}
+              countText={plural(total, "link", "links")}
+              links={drawn}
+              seeAll={total > drawn.length}
+              variant="row"
+              cards={cards}
+              onOpenCategory={selectView}
+            />
+          );
+        })}
+      </div>
+    );
+  } else if (currentView === "all" && results.length > 0) {
+    const byCategory = new Map<string | null, Link[]>();
+    for (const l of results) byCategory.set(l.categoryId ?? null, [...(byCategory.get(l.categoryId ?? null) ?? []), l]);
+    content = (
+      <div className="lv-shelves" aria-live="polite">
+        {shelfOrder(categories, links, (id) => byCategory.has(id)).map(({ id, category: shelfCategory }) => {
+          const items = byCategory.get(id) ?? [];
+          return (
+            <Shelf
+              key={id ?? "none"}
+              category={shelfCategory}
+              parent={shelfCategory?.parentId ? (categoriesById.get(shelfCategory.parentId) ?? null) : null}
+              countText={plural(items.length, "result", "results")}
+              links={items}
+              seeAll={false}
+              variant="grid"
+              cards={cards}
+              onOpenCategory={selectView}
+            />
+          );
+        })}
+      </div>
+    );
+  } else {
+    content = (
+      <LinkGrid
+        links={results}
+        cards={cards}
+        empty={
+          query
+            ? `No link here matches “${query}”. Clear the search or pick another category.`
+            : "No links in this category yet. Paste a link above to save the first one."
+        }
+      />
+    );
+  }
+
+  const rootClass = ["lv-app", sheetOpen && "lv-open", selecting && "lv-selecting"].filter(Boolean).join(" ");
+
+  return (
+    <div className={rootClass}>
+      <Sidebar
+        view={currentView}
+        categories={categories}
+        totalLinks={links.length}
+        counts={counts.total}
+        onSelect={selectView}
+        onAllCategories={() => setCategoriesOpen(true)}
+        onNewCategory={() => setCategoryModalOpen(true)}
+        onTheme={() => setThemeOpen(true)}
+      />
+      <MobileChrome
+        view={currentView}
+        categories={categories}
+        totalLinks={links.length}
+        counts={counts.total}
+        search={search}
+        searchOpen={searchOpen}
+        onSearch={setSearch}
+        onToggleSearch={() => setSearchOpen((open) => (open && !search ? false : true))}
+        onSelect={selectView}
+        onAllCategories={() => setCategoriesOpen(true)}
+        onMenu={() => setMobileMenuOpen(true)}
+      />
+
+      <main className="lv-main">
+        <CategoryBand
+          title={query ? "Search" : viewName}
+          category={query ? null : category}
+          color={bandColor}
+          sub={sub}
+          kids={kids}
+          qmode={Boolean(query)}
+          exportHref={exportHref}
+          selecting={selecting}
+          onToggleSelect={() => {
+            setSelecting((on) => !on);
+            if (selecting) setSelectedLinkIds(new Set());
+          }}
+          onOpenCategory={selectView}
+          onCategoryActions={category && !query ? () => setCategoryActionsOpen(true) : null}
+          onSaveLink={handleDirectSaveLink}
+        />
+        <div className="lv-tools">
+          <SearchBar value={search} onChange={setSearch} />
+          <span className="lv-hint">Right-click a link for more actions</span>
+        </div>
+        {content}
       </main>
 
-      <Sidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-        onNewCategory={() => setCategoryModalOpen(true)}
+      {selectedExistingIds.length > 0 && (
+        <BulkMoveBar
+          selectedIds={selectedExistingIds}
+          categories={categories}
+          busy={bulkMoving}
+          onBusy={setBulkMoving}
+          onClear={() => setSelectedLinkIds(new Set())}
+          onMoved={handleBulkMoved}
+          onDeleted={handleBulkDeleted}
+          onCategoryCreated={handleCategorySaved}
+        />
+      )}
+
+      <LinkSheet
+        link={sheetLink}
+        open={sheetOpen && sheetLink !== null}
+        category={sheetLink?.categoryId ? (categoriesById.get(sheetLink.categoryId) ?? null) : null}
+        transcribing={sheetLink ? transcribingIds.has(sheetLink.id) : false}
+        transcribeError={sheetLink ? (transcriptionErrors[sheetLink.id] ?? null) : null}
+        scrollToTranscript={transcriptScroll}
+        onClose={closeSheet}
+        onMove={(id) => setMenuTarget({ id, view: "move" })}
+        onMenu={(id) => setMenuTarget({ id, view: "actions" })}
+        onTranscribe={(link) => void startTranscription(link)}
       />
+
+      <LinkActions
+        target={menuTarget}
+        links={links}
+        categories={categories}
+        sheetLinkId={sheetOpen ? sheetId : null}
+        transcribingIds={transcribingIds}
+        onClose={closeMenu}
+        onOpenSheet={openSheet}
+        onShowTranscript={showTranscript}
+        onDelete={(id) => void handleDeleteLink(id)}
+        onEdit={handleEditLink}
+        onMove={(id, categoryId) => void handleMoveLink(id, categoryId)}
+        onToggleChecked={(id, checked) => void handleToggleChecked(id, checked)}
+        onRefresh={handleRefreshLink}
+        onTranscribe={(link) => void startTranscription(link)}
+        onCategoryCreated={handleCategorySaved}
+      />
+
+      {mobileMenuOpen && (
+        <MobileMenu
+          onClose={() => setMobileMenuOpen(false)}
+          onAllCategories={() => setCategoriesOpen(true)}
+          onNewCategory={() => setCategoryModalOpen(true)}
+          onTheme={() => setThemeOpen(true)}
+        />
+      )}
+      {categoriesOpen && (
+        <CategoriesDialog
+          view={currentView}
+          categories={categories}
+          totalLinks={links.length}
+          counts={counts.total}
+          onSelect={selectView}
+          onNewCategory={() => setCategoryModalOpen(true)}
+          onClose={() => setCategoriesOpen(false)}
+        />
+      )}
+      {themeOpen && <ThemeDialog onClose={() => setThemeOpen(false)} />}
+      {categoryActionsOpen && category && (
+        <CategoryActions category={category} onDelete={() => void handleDeleteCategory(category.id)} onClose={() => setCategoryActionsOpen(false)} />
+      )}
+
       <DirectCategoryPicker
         link={directSavedLink}
         categories={categories}
@@ -672,353 +726,6 @@ export default function Home() {
         categories={categories}
         onSaved={handleCategorySaved}
       />
-    </div>
-  );
-}
-
-type DirectTranscriptionPromptProps = {
-  link: Link | null;
-  starting: boolean;
-  error: string | null;
-  onStart: () => void;
-  onSkip: () => void;
-};
-
-function DirectTranscriptionPrompt({
-  link,
-  starting,
-  error,
-  onStart,
-  onSkip,
-}: DirectTranscriptionPromptProps) {
-  if (!link) return null;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto overscroll-contain px-4 py-6"
-      onClick={starting ? undefined : onSkip}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="direct-transcription-title"
-    >
-      <div className="absolute inset-0 bg-zinc-900/30 backdrop-blur-sm dark:bg-black/50" />
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-3xl border border-zinc-300/60 bg-white/95 p-5 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900/95"
-      >
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600 dark:bg-indigo-500/15 dark:text-indigo-300">
-          <FileText className="h-6 w-6" />
-        </div>
-        <div className="mt-4 space-y-2 text-center">
-          <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-            Category selected
-          </p>
-          <h2 id="direct-transcription-title" className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">
-            Transcribe this video now?
-          </h2>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Get the transcript now, or later from the link menu. ElevenLabs transcribes the saved YouTube video in the background.
-          </p>
-        </div>
-
-        <div className="mt-4 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
-          <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {link.title}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
-            {link.url}
-          </p>
-        </div>
-
-        {error && <p className="mt-4 text-center text-sm text-red-500 dark:text-red-400">{error}</p>}
-
-        <div className="mt-5 grid gap-2 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={onSkip}
-            disabled={starting}
-            className="rounded-xl border border-zinc-200 px-4 py-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50 dark:border-white/10 dark:text-zinc-200 dark:hover:bg-white/10"
-          >
-            Not now
-          </button>
-          <button
-            type="button"
-            onClick={onStart}
-            disabled={starting}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
-          >
-            {starting && <Loader2 className="h-4 w-4 animate-spin" />}
-            {starting ? "Starting…" : "Transcribe now"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type DirectCategoryPickerProps = {
-  link: Link | null;
-  categories: Category[];
-  assigningCategoryId: string | null;
-  error: string | null;
-  onAssign: (categoryId: string) => void;
-  onCategoryCreated: (category: Category) => void;
-  onSkip: () => void;
-};
-
-function directCategoryLabel(category: Category) {
-  return `${category.emoji ? `${category.emoji} ` : ""}${category.name}`;
-}
-
-function directCategoryScore(category: Category, link: Link) {
-  const haystack = `${link.title} ${link.url} ${link.summary ?? ""}`.toLowerCase();
-  const categoryName = category.name.toLowerCase();
-  let score = 0;
-
-  if (haystack.includes(categoryName)) score += 4;
-  for (const token of categoryName.split(/\s+/).filter((part) => part.length > 2)) {
-    if (haystack.includes(token)) score += 1;
-  }
-
-  return score;
-}
-
-function DirectCategoryPicker({
-  link,
-  categories,
-  assigningCategoryId,
-  error,
-  onAssign,
-  onCategoryCreated,
-  onSkip,
-}: DirectCategoryPickerProps) {
-  const [addingCategory, setAddingCategory] = useState(false);
-  const suggestedCategories = useMemo(() => {
-    if (!link) return categories;
-
-    return [...categories].sort((a, b) => {
-      const scoreDelta = directCategoryScore(b, link) - directCategoryScore(a, link);
-      if (scoreDelta !== 0) return scoreDelta;
-      return a.position - b.position;
-    });
-  }, [categories, link]);
-
-  if (!link) return null;
-
-  if (addingCategory) {
-    return (
-      <AddCategoryModal
-        open
-        categories={categories}
-        onClose={() => setAddingCategory(false)}
-        onSaved={(category) => {
-          onCategoryCreated(category);
-          setAddingCategory(false);
-          onAssign(category.id);
-        }}
-      />
-    );
-  }
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex h-dvh max-h-dvh flex-col items-center overflow-hidden overscroll-contain px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:pt-24"
-      onClick={onSkip}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="direct-category-title"
-    >
-      <div className="absolute inset-0 bg-zinc-900/30 backdrop-blur-sm dark:bg-black/50" />
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative flex min-h-0 w-full max-w-2xl max-h-full flex-col overflow-hidden rounded-3xl border border-zinc-300/60 bg-white/90 p-5 shadow-2xl backdrop-blur-xl dark:border-white/15 dark:bg-zinc-900/90"
-      >
-        <div className="shrink-0 space-y-1 text-center">
-          <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-            Saved to Uncategorized
-          </p>
-          <h2 id="direct-category-title" className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">
-            Move it to a category?
-          </h2>
-          <p className="mx-auto max-w-md text-sm text-zinc-600 dark:text-zinc-400">
-            Choose a category to move it, or skip to leave it in Uncategorized.
-          </p>
-        </div>
-
-        <div className="mt-4 shrink-0 rounded-2xl border border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:bg-white/[0.03]">
-          <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-100">
-            {link.title}
-          </p>
-          <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
-            {link.url}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setAddingCategory(true)}
-          disabled={assigningCategoryId !== null}
-          className="mt-4 flex shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-300 bg-indigo-50 px-4 py-3 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-500/40 dark:bg-indigo-500/10 dark:text-indigo-300"
-        >
-          <FolderPlus className="h-4 w-4" />
-          New category
-        </button>
-
-        {suggestedCategories.length > 0 ? (
-          <div className="mt-5 grid min-h-0 flex-1 gap-2 overflow-y-auto overscroll-contain sm:grid-cols-2">
-            {suggestedCategories.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => onAssign(category.id)}
-                disabled={assigningCategoryId !== null}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-4 py-3 text-left text-sm font-medium text-zinc-800 transition-colors hover:border-indigo-400/60 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:bg-white/[0.04] dark:text-zinc-100 dark:hover:bg-indigo-500/10"
-              >
-                <span className="min-w-0 truncate">{directCategoryLabel(category)}</span>
-                {assigningCategoryId === category.id ? (
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin text-indigo-500" />
-                ) : (
-                  <span
-                    className="h-3 w-3 shrink-0 rounded-full border border-white/70 shadow-sm"
-                    style={{ backgroundColor: category.color }}
-                    aria-hidden="true"
-                  />
-                )}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="mt-5 shrink-0 rounded-2xl border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500 dark:border-white/10 dark:text-zinc-400">
-            No categories yet — create one above, or leave this link in Uncategorized.
-          </p>
-        )}
-
-        {error && (
-          <p className="mt-4 shrink-0 text-center text-sm text-red-500 dark:text-red-400">{error}</p>
-        )}
-
-        <div className="mt-5 flex shrink-0 justify-center">
-          <button
-            type="button"
-            onClick={onSkip}
-            disabled={assigningCategoryId !== null}
-            className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-50 dark:text-zinc-300 dark:hover:bg-white/10"
-          >
-            Leave in Uncategorized
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-type DirectAddLinkBarProps = {
-  onSave: (url: string) => Promise<Link>;
-};
-
-function DirectAddLinkBar({ onSave }: DirectAddLinkBarProps) {
-  const [url, setUrl] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-
-  async function handlePaste() {
-    try {
-      if (typeof navigator.clipboard?.readText !== "function") {
-        setError("Clipboard access unavailable — paste with Ctrl/Cmd+V");
-        return;
-      }
-      const text = await navigator.clipboard.readText();
-      if (text) {
-        setUrl(text.trim());
-        setError(null);
-        setSaved(false);
-      }
-    } catch {
-      setError("Clipboard access denied — paste with Ctrl/Cmd+V");
-    }
-  }
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSaved(false);
-    setSaving(true);
-    try {
-      await onSave(url);
-      setUrl("");
-      setSaved(true);
-      setTimeout(() => setSaved(false), 1800);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save link");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <div className="space-y-2">
-      <form onSubmit={handleSubmit}>
-        <div className="group flex items-stretch overflow-hidden rounded-full border border-zinc-300/70 bg-zinc-50 shadow-sm transition-all focus-within:border-indigo-500/60 focus-within:bg-white dark:border-white/10 dark:bg-white/[0.03] dark:focus-within:bg-white/[0.06]">
-          <button
-            type="button"
-            onClick={handlePaste}
-            disabled={saving}
-            aria-label="Paste from clipboard"
-            className="flex shrink-0 items-center justify-center pl-5 pr-2 text-zinc-500 transition-colors hover:text-zinc-900 disabled:opacity-50 dark:text-zinc-400 dark:hover:text-zinc-100"
-          >
-            <ClipboardPaste className="h-5 w-5" />
-          </button>
-          <input
-            type="url"
-            value={url}
-            onChange={(e) => {
-              setUrl(e.target.value);
-              setError(null);
-              setSaved(false);
-            }}
-            placeholder="Paste a link to save…"
-            disabled={saving}
-            className="min-w-0 flex-1 bg-transparent py-3 pl-2 pr-4 text-base text-zinc-900 outline-none placeholder:text-zinc-500 disabled:opacity-50 dark:text-zinc-100"
-          />
-          <div className="w-px self-stretch bg-zinc-300/70 dark:bg-white/10" />
-          <button
-            type="submit"
-            disabled={saving || !url.trim()}
-            aria-label="Save link"
-            className="group/save flex items-center gap-2 px-5 text-sm font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-indigo-300 dark:hover:bg-indigo-500/10 sm:px-6"
-          >
-            <span className="hidden sm:inline">Save</span>
-            {saving ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : saved ? (
-              <Check className="h-5 w-5 text-emerald-500" />
-            ) : (
-              <ArrowRight className="h-5 w-5 transition-transform duration-200 group-hover/save:translate-x-1" />
-            )}
-          </button>
-        </div>
-      </form>
-      {error && <p className="px-2 text-sm text-red-500 dark:text-red-400">{error}</p>}
-      {saved && <p className="px-2 text-sm font-medium text-emerald-600 dark:text-emerald-400">Saved to Uncategorized</p>}
-    </div>
-  );
-}
-
-function EmptyState({ onAdd }: { onAdd: () => void }) {
-  return (
-    <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-white/10 p-12 text-center">
-      <Bookmark className="mx-auto h-10 w-10 text-zinc-400 dark:text-zinc-600" />
-      <h2 className="mt-4 text-lg font-medium text-zinc-800 dark:text-zinc-200">No links yet</h2>
-      <p className="mt-1 text-sm text-zinc-500">
-        Save your first link to get started.
-      </p>
-      <button
-        onClick={onAdd}
-        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-indigo-500 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-400"
-      >
-        Save a link
-      </button>
     </div>
   );
 }

@@ -1,0 +1,398 @@
+@layer components {
+  /* LinkVault shelf design (DESIGN.md). Type scale 12/13/14/15/16/17/20/24/32 · radius 6/10/14 (2 to 8 for small parts) · weights 400/500/600/700 */
+.lv-app {
+    --canvas: #fafafa; --surface: #ffffff; --hover: #f4f4f5; --ink: #18181b; --ink-2: #3f3f46; --muted: #5f5f68;
+    --line: #e4e4e7; --line-2: #d4d4d8; --action: #4f46e5; --action-hover: #4338ca;
+    --ok: #065f46; --bad: #b91c1c; --tint: 12%; --side: 264px; --mix: #ffffff;
+    --nop: #f4f4f5; --unc: #d4d4d8; --unc-on: #18181b; /* Uncategorized, as the product: zinc-300 with zinc-900 text (zinc-700 with zinc-100 in dark) */
+  }
+.dark .lv-app {
+    --canvas: #0a0a0a; --surface: #131315; --hover: #1c1c1f; --ink: #ededed; --ink-2: #c4c4c8; --muted: #9a9aa2;
+    --line: #26262a; --line-2: #34343a; --action: #4f46e5; --action-hover: #5b55f0; --action-text: #a5b4fc;
+    --ok: #34d399; --bad: #f87171; --tint: 20%; --mix: #0a0a0a; --nop: #27272a; --unc: #3f3f46; --unc-on: #f4f4f5;
+  }
+  .lv-app { font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif; color: var(--ink); background: var(--canvas); -webkit-font-smoothing: antialiased; font-size: 14px; line-height: 1.45; min-height: 100vh; }
+  :where(.lv-app) button, :where(.lv-app) input { font: inherit; color: inherit; }
+  :where(.lv-app) button { cursor: pointer; }
+  :where(.lv-app) button:disabled { cursor: default; opacity: .5; }
+  :where(.lv-app) a { color: inherit; text-decoration: none; }
+  :where(.lv-app) :focus-visible { outline: 2px solid var(--action); outline-offset: 2px; border-radius: 6px; }
+  :where(.lv-app) svg.lucide { width: 18px; height: 18px; flex: none; }
+
+  /* ---------- sidebar ---------- */
+  .lv-side { position: fixed; inset: 0 auto 0 0; width: var(--side); background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 3; }
+  .lv-side .lv-brand { flex: none; width: 100%; text-align: left; cursor: pointer; }
+  .lv-side .lv-brand:focus-visible { outline-offset: -2px; }
+  .lv-brand { display: flex; align-items: center; gap: 10px; padding: 18px 18px 14px; }
+  .lv-brand img { width: 32px; height: 32px; }
+  .lv-brand b { font-size: 17px; letter-spacing: -0.02em; } .lv-brand b span { font-weight: 600; } .lv-brand b strong { font-weight: 700; }
+  .lv-nav { position: relative; flex: 1; min-height: 0; overflow-y: auto; padding: 2px 10px 16px; }
+  .lv-nav.lv-more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent); } /* soft fade at the bottom, only while the list can scroll further */
+  .lv-nav-top { flex: none; padding: 6px 10px 0; } /* All links and Uncategorized stay put; only the category list below scrolls */
+  .lv-nav-top h6 { font-size: 12px; font-weight: 500; color: var(--muted); padding: 16px 10px 6px; }
+  .lv-item { --c: #71717a; width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; color: var(--ink-2); text-align: left; }
+  .lv-item:hover { background: var(--hover); }
+  .lv-item .lv-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+  .lv-item .lv-name, .lv-item .lv-n { align-self: baseline; } /* name and count share one baseline; the dot and icon stay centred */
+  .lv-item svg { width: 16px; height: 16px; color: var(--muted); }
+  .lv-item .lv-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-item .lv-n { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lv-item[aria-current="true"] { background: color-mix(in srgb, var(--c) calc(var(--tint) + 4%), var(--mix)); color: var(--ink); font-weight: 600; }
+  .lv-side-foot { border-top: 1px solid var(--line); padding: 8px 10px; }
+  .lv-side-foot .lv-item { font-size: 13px; }
+  .lv-foot-icons { display: flex; gap: 6px; padding-top: 6px; }
+  .lv-foot-icons .lv-ib { flex: 1; min-width: 0; width: auto; height: 52px; padding: 6px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--muted); font-size: 12px; font-weight: 500; line-height: 16px; }
+
+  .lv-main { margin-left: var(--side); }
+  /* Content is centred in the space right of the sidebar, up to 1240px. */
+  .lv-band-in, .lv-tools, .lv-shelves, .lv-grid, .lv-demo-note { margin-inline: auto; }
+
+  /* ---------- category band: the signature ---------- */
+  .lv-band { --c: #71717a; background: color-mix(in srgb, var(--c) var(--tint), var(--canvas)); border-bottom: 1px solid color-mix(in srgb, var(--c) 24%, var(--canvas)); position: relative; transition: background-color .35s ease; }
+  .lv-band::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c); }
+  .lv-band-in { max-width: 1240px; padding: 32px 40px 26px; display: grid; grid-template-columns: 1fr auto; gap: 18px 32px; align-items: end; }
+  .lv-ghost.lv-selbtn { display: none; }
+  .lv-band-tools { display: flex; align-items: center; gap: 8px; }
+  .lv-ghost.lv-icon { width: 40px; padding: 0; justify-content: center; }
+  .lv-ghost.lv-icon svg { width: 18px; height: 18px; }
+  .lv-band h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; display: flex; align-items: center; gap: 12px; }
+  .lv-band h1 .lv-swatch { width: 14px; height: 14px; border-radius: 4px; background: var(--c); flex: none; align-self: flex-start; margin-top: calc(0.55em - 7px); } /* centre of the first line: half of the 1.1 line height */
+  .lv-inpar { display: block; }
+  .lv-band .lv-sub { margin-top: 8px; color: var(--ink-2); font-size: 14px; }
+  .lv-band .lv-sub b { font-weight: 600; color: var(--ink); }
+  .lv-plink { position: relative; display: inline; color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+  .lv-plink:hover { text-decoration-color: currentColor; }
+  .lv-plink::before { content: ""; position: absolute; inset: -14px -6px; }
+  .lv-kids { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; margin-top: -6px; }
+  .lv-kids:empty { display: none; }
+  .lv-kid { --c: #71717a; position: relative; display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); background: var(--surface); font-size: 13px; font-weight: 500; color: var(--ink-2); }
+  .lv-kid:hover { background: var(--hover); color: var(--ink); }
+  .lv-kid::before { content: ""; position: absolute; inset: -6px 0; }
+  .lv-kid i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+  .lv-kid .lv-cl, .lv-chip .lv-cl { min-width: 0; } /* name and count are one run of text, so they share a baseline */
+  .lv-kid small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 7px; }
+  .lv-ghost { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink-2); font-weight: 500; font-size: 13px; }
+  .lv-ghost:hover { color: var(--ink); background: var(--hover); }
+  .lv-ghost svg { width: 16px; height: 16px; }
+  .lv-save { grid-column: 1 / -1; max-width: 720px; }
+  .lv-save form { display: flex; gap: 8px; }
+  .lv-save-msg { margin-top: 8px; padding-left: 4px; font-size: 13px; }
+  .lv-save-msg.lv-bad { color: var(--bad); } .lv-save-msg.lv-ok { color: var(--ok); font-weight: 500; }
+  .lv-save .lv-field { flex: 1; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; background: var(--surface); border: 1px solid var(--line-2); border-radius: 14px; box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+  .lv-save .lv-field:focus-within { border-color: var(--action); box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 20%, transparent); }
+  .lv-save .lv-paste { width: 44px; height: 44px; margin-left: -10px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .lv-save .lv-paste:hover { color: var(--ink); }
+  .lv-save input { flex: 1; min-width: 0; outline: 0; font-size: 15px; }
+  .lv-save input::placeholder { color: var(--muted); }
+  .lv-primary { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 14px; background: var(--action); color: #fff; font-weight: 600; font-size: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.15) inset, 0 2px 6px rgba(49,46,129,.25); }
+  .lv-primary:hover { background: var(--action-hover); }
+  .lv-primary svg { width: 17px; height: 17px; }
+  .lv-primary.lv-busy { pointer-events: none; } .lv-primary.lv-busy svg { animation: lv-spin 1s linear infinite; }
+
+  .lv-tools { max-width: 1240px; padding: 18px 40px 4px; display: flex; align-items: center; gap: 12px; }
+  .lv-search { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); width: 300px; color: var(--muted); }
+  .lv-search input { flex: 1; min-width: 0; outline: 0; color: var(--ink); font-size: 13px; appearance: none; -webkit-appearance: none; }
+  .lv-search input::-webkit-search-cancel-button, .lv-search input::-webkit-search-decoration { display: none; -webkit-appearance: none; }
+  .lv-search svg { width: 16px; height: 16px; }
+  .lv-search .lv-clr { width: 28px; height: 28px; margin-right: -6px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); flex: none; }
+  .lv-search .lv-clr:hover { background: var(--hover); color: var(--ink); }
+  .lv-search input:placeholder-shown ~ .lv-clr { display: none; }
+  .lv-tools .lv-hint { margin-left: auto; font-size: 13px; color: var(--muted); }
+
+  /* ---------- shelves (All links): one coloured shelf per category ---------- */
+  .lv-shelves { max-width: 1240px; padding: 8px 40px 64px; }
+  .lv-shelf { --c: #71717a; margin-top: 20px; background: color-mix(in srgb, var(--c) calc(var(--tint) * .6), var(--canvas)); border-radius: 14px; padding: 14px 16px 2px; }
+  .lv-shelf-head { display: flex; align-items: center; gap: 12px; padding: 0 0 12px; }
+  .lv-shelf-head .lv-tag { position: relative; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border-radius: 999px; background: var(--tagc, var(--c)); color: var(--on); font-weight: 600; font-size: 14px; }
+  .lv-shelf-head .lv-tag:hover { filter: brightness(.94); }
+  .lv-shelf-head .lv-n { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lv-shelf-head .lv-open { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border-radius: 10px; color: var(--ink-2); font-size: 13px; font-weight: 500; }
+  .lv-shelf-head .lv-open:hover { background: var(--hover); }
+  .lv-shelf-head .lv-open svg { width: 15px; height: 15px; }
+  /* One row of cards as wide as 200px allows; cards that would wrap fall into zero-height rows and are clipped. The negative margin keeps focus and selection outlines from being cut. */
+  .lv-shelf-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-rows: 0; column-gap: 20px; row-gap: 0; padding: 6px 6px 0; margin: -6px -6px 18px; overflow: hidden; }
+  .lv-shelf-row .lv-card { padding-bottom: 0; }
+  .lv-shelf .lv-grid { max-width: none; padding: 0; }
+
+  /* ---------- grid + card ---------- */
+  .lv-grid { max-width: 1240px; padding: 14px 40px 64px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 0 20px; }
+  .lv-grid { padding-bottom: 40px; }
+  /* Each card spans 5 rows of its grid and lays its parts on them with subgrid: thumb, title, domain line, status line (a row of its own on a phone), search snippet.
+     (No container query on the card: container-type switches subgrid off.) A row is as tall as the tallest card's part, and a part that no card in the row has takes no space (except the phone's home shelves, which always keep a 20px status line). The 24px between rows is the card's bottom padding. */
+  .lv-card { --c: #71717a; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; position: relative; display: grid; grid-row: span 5; grid-template-rows: subgrid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0; row-gap: 0; padding-bottom: 24px; min-width: 0; }
+  .lv-card .lv-body { display: contents; }
+  .lv-card > .lv-thumb { grid-row: 1; grid-column: 1 / -1; }
+  .lv-card h3 { grid-row: 2; grid-column: 1 / -1; }
+  /* Picture and title are real links, as in the product (new tab). The picture's link is a cover laid over the thumb, under the checkbox and the ⋮, so those stay separate buttons. A long-press on them opens our action menu, as on the rest of the card (touch-callout is off on the whole card, so the system's link menu does not open). */
+  .lv-cover { position: absolute; z-index: 2; inset: 0; display: block; }
+  .lv-cover:focus-visible { outline: 3px solid var(--action); outline-offset: -3px; border-radius: inherit; }
+  .lv-cover svg { position: absolute; right: 8px; bottom: 11px; width: 28px; height: 28px; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.15); opacity: 0; transition: opacity .15s; pointer-events: none; }
+  @media (hover: hover) { .lv-thumb:hover .lv-cover svg { opacity: 1; } }
+  .lv-cover:focus-visible svg { opacity: 1; }
+  .lv-card h3 a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .lv-card h3 a:focus-visible { outline-offset: -2px; }
+  .lv-card .lv-hit { grid-row: 5; grid-column: 1 / -1; margin-top: 6px; }
+  .lv-thumb { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--c) 18%, var(--hover)); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .lv-thumb img { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; object-fit: cover; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+  .lv-card:hover .lv-thumb img { transform: scale(1.03); }
+  /* "No preview" tile: a neutral zinc surface with one muted icon (no text; the domain is printed under the card). Shown when no image is stored or the stored one fails to load. */
+  .lv-np { display: none; position: absolute; inset: 0; place-items: center; color: var(--muted); }
+  .lv-np svg { width: 28px; height: 28px; stroke-width: 1.75; }
+  .lv-thumb.lv-nop { background: var(--nop); }
+  .lv-thumb.lv-nop .lv-np { display: grid; }
+  .lv-sh-head .lv-np svg { width: 24px; height: 24px; }
+  .lv-thumb .lv-edge { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 3px; background: var(--c); }
+  .lv-thumb .lv-done { position: absolute; z-index: 2; inset: 0; background: color-mix(in srgb, var(--canvas) 50%, transparent); display: grid; place-items: center; }
+  .lv-thumb .lv-done span { display: inline-flex; align-items: center; gap: 6px; background: var(--surface); border-radius: 999px; padding: 5px 10px; font-size: 12px; font-weight: 600; color: var(--ok); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+  .lv-thumb .lv-done svg { width: 14px; height: 14px; }
+  .lv-over { position: absolute; z-index: 3; top: 8px; width: 32px; height: 32px; border-radius: 10px; background: color-mix(in srgb, var(--surface) 92%, transparent); display: grid; place-items: center; opacity: 0; transition: opacity .15s; box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+  .lv-over.lv-sel { left: 8px; } .lv-over.lv-more { right: 8px; }
+  .lv-over.lv-sel span { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--muted); }
+  .lv-over svg { width: 16px; height: 16px; }
+  .lv-card:hover .lv-over, .lv-card:focus-within .lv-over, .lv-card.lv-picked .lv-over.lv-sel { opacity: 1; }
+  @media (hover: none) { .lv-over { opacity: 1; } } /* touch screens wider than a phone have no hover */
+  .lv-over.lv-sel span { display: grid; place-items: center; }
+  .lv-card.lv-picked .lv-over.lv-sel span, .lv-app.lv-selecting .lv-grid .lv-card.lv-picked .lv-over.lv-sel span { background: var(--action); border-color: var(--action); }
+  .lv-card.lv-picked .lv-over.lv-sel span::after { content: ""; width: 5px; height: 9px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .lv-card.lv-picked .lv-thumb { outline: 3px solid var(--action); outline-offset: 2px; }
+  .lv-card h3 { margin-top: 10px; font-size: 14px; font-weight: 600; line-height: 1.35; display: flex; flex-direction: column; min-width: 0; }
+  /* The whole title block is the link (as in the product), with the line clamp on the link itself. */
+  .lv-card h3 a { flex: 1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .lv-card.lv-is-done h3 { color: var(--muted); }
+  .lv-meta { grid-row: 3; grid-column: 1; margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; height: 16px; color: var(--muted); min-width: 0; }
+  .lv-meta .lv-dd { display: flex; flex-wrap: wrap; flex: 0 1 auto; min-width: 0; max-width: 100%; height: 16px; overflow: hidden; } /* when the date does not fit beside the domain it wraps to a second line and the clip hides it, so the domain is never cut for the date */
+  .lv-meta .lv-dom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; max-width: 100%; }
+  .lv-meta .lv-dt { flex: none; white-space: nowrap; margin-left: 5px; }
+  .lv-st { grid-row: 3; grid-column: 2; align-self: start; justify-self: end; margin: 6px 0 0 8px; height: 16px; font-size: 12px; line-height: 16px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-weight: 500; }
+  .lv-st svg { width: 14px; height: 14px; }
+  .lv-st .lv-go { display: block; width: 12px; height: 12px; margin: 0 -2px 0 -3px; opacity: .8; }
+  button.lv-st { position: relative; cursor: pointer; }
+  button.lv-st::before { content: ""; position: absolute; inset: -4px -10px; } /* mouse target: a little wider than the label; the title ends 6px above the label, so it never covers the title (the 44px touch target is in the phone block) */
+  button.lv-st:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .lv-st.lv-ready { color: var(--ok); } .lv-st.lv-failed { color: var(--bad); } .lv-st.lv-working { color: var(--action-text, var(--action)); }
+  .lv-st.lv-working svg:first-child { animation: lv-spin 1s linear infinite; }
+  @keyframes lv-spin { to { transform: rotate(360deg); } }
+  .lv-empty { grid-column: 1 / -1; border: 1px dashed var(--line-2); border-radius: 14px; padding: 40px; text-align: center; color: var(--muted); }
+  .lv-row-more, .lv-bsel { display: none; }
+  .lv-item.lv-child { padding-left: calc(12px + var(--d) * 18px); }
+  .lv-item.lv-child::before { content: ""; width: 8px; height: 1px; background: var(--line-2); margin-right: -4px; }
+
+  /* ---------- source sheet: the item screen ---------- */
+  .lv-scrim { position: fixed; inset: 0; z-index: 20; background: rgba(9,9,11,.45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .lv-sheet { --c: #71717a; position: fixed; z-index: 21; top: 0; right: 0; bottom: 0; width: min(600px, 100%); background: var(--surface); box-shadow: -20px 0 50px rgba(0,0,0,.18); transform: translateX(calc(100% + 80px)); visibility: hidden; transition: transform .28s cubic-bezier(.2,.7,.2,1), visibility .28s; display: flex; flex-direction: column; }
+  body.lv-lock { overflow: hidden; }
+  .lv-app.lv-open .lv-scrim { opacity: 1; pointer-events: auto; } .lv-app.lv-open .lv-sheet { transform: none; visibility: visible; }
+  .lv-sh-top { background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); padding: 14px 18px 20px; }
+  .lv-sh-bar { display: flex; align-items: center; gap: 6px; background: color-mix(in srgb, var(--c) var(--tint), var(--surface)); border-top: 4px solid var(--c); padding: 14px 18px 0; }
+  .lv-sh-bar .lv-tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border-radius: 999px; background: var(--tagc, var(--c)); color: var(--on); font-weight: 600; font-size: 13px; }
+  .lv-sh-bar .lv-tag { white-space: nowrap; flex: none; }
+  .lv-sh-bar .lv-dom { font-size: 13px; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lv-sh-bar .lv-sp { flex: 1; }
+  .lv-ib { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: var(--ink-2); }
+  .lv-ib:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+  .lv-sh-head { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .lv-sh-head .lv-thumb { border-radius: 10px; }
+  .lv-sh-head h2 { font-size: 20px; line-height: 1.25; letter-spacing: -0.02em; font-weight: 700; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+  .lv-sh-head h2.lv-full { display: block; overflow: visible; }
+  .lv-linkbtn { position: relative; margin-top: 4px; font-size: 13px; font-weight: 500; color: var(--action-text, var(--action)); }
+  .lv-linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .lv-linkbtn::before { content: ""; position: absolute; inset: -14px -10px; }
+  .lv-linkbtn[hidden] { display: none; }
+  .lv-demo-note { max-width: 1240px; padding: 14px 40px 0; font-size: 13px; line-height: 1.45; color: var(--muted); }
+  .lv-facts { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--ink-2); }
+  .lv-facts span { display: inline-flex; align-items: center; gap: 5px; } .lv-facts svg { width: 14px; height: 14px; }
+  .lv-facts .lv-ok { color: var(--ok); }
+  .lv-sh-actions { display: flex; gap: 8px; margin-top: 18px; align-items: center; }
+  .lv-sh-actions .lv-ghost { height: 48px; border-radius: 14px; }
+  .lv-sh-body { flex: 1; overflow-y: auto; padding: 22px 26px 40px; }
+  .lv-sh-body h4 { scroll-margin-top: 64px; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 12px; }
+  .lv-prose { font-size: 15px; line-height: 1.75; color: var(--ink-2); max-width: 36em; }
+  .lv-prose p + p { margin-top: .9em; }
+  .lv-cut { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line-2); font-size: 13px; color: var(--muted); }
+  .lv-note { border: 1px dashed var(--line-2); border-radius: 14px; padding: 18px; color: var(--ink-2); }
+  .lv-note h3 { font-size: 15px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .lv-note.lv-bad { border-style: solid; border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
+  .lv-note.lv-bad h3 { color: var(--bad); }
+  .lv-note code { display: block; margin-top: 10px; font-family: "Geist Mono", monospace; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+  .lv-sum-line { margin-top: 6px; font-size: 13px; line-height: 1.45; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: anywhere; }
+  .lv-sum-line.lv-full { white-space: normal; overflow: visible; text-overflow: clip; }
+  .lv-summary { font-size: 15px; line-height: 1.6; color: var(--ink-2); margin-bottom: 18px; overflow-wrap: anywhere; }
+
+  /* bulk move bar */
+  .lv-bulk { position: fixed; z-index: 10; left: calc(var(--side) + (100% - var(--side)) / 2); bottom: 22px; transform: translate(-50%, 200%); visibility: hidden; transition: transform .25s cubic-bezier(.2,.7,.2,1), visibility .25s; display: flex; align-items: center; gap: 8px; background: #18181b; color: #fff; padding: 8px 8px 8px 16px; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); font-size: 13px; }
+  .lv-bulk.lv-on { transform: translate(-50%, 0); visibility: visible; }
+  .lv-bulk button { height: 36px; padding: 0 12px; border-radius: 10px; color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+  .lv-bulk button:hover { background: rgba(255,255,255,.12); }
+  .lv-bulk svg { width: 16px; height: 16px; }
+  .lv-bulk .lv-x { width: 44px; padding: 0; justify-content: center; }
+
+
+  .lv-mbar, .lv-chips, .lv-msearch { display: none; }
+
+  @media (max-width: 860px) {
+    .lv-app { --side: 0px; }
+    .lv-side { display: none; }
+    .lv-app { font-size: 15px; }
+    .lv-mbar { display: flex; align-items: center; gap: 2px; position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--canvas) 92%, transparent); backdrop-filter: blur(10px); padding: 6px 1px 6px 16px; border-bottom: 1px solid var(--line); }
+    .lv-mbar .lv-brand { padding: 0; flex: 1; } .lv-mbar .lv-brand img { width: 28px; height: 28px; }
+    .lv-mbar .lv-ib { width: 44px; height: 44px; }
+    .lv-mbar .lv-ib.lv-on { background: color-mix(in srgb, var(--action) 12%, transparent); color: var(--action-text, var(--action)); } /* a query is active, as the product tints its magnifier */
+    .lv-msearch { display: block; padding: 10px 16px 0; }
+    .lv-msearch .lv-search { width: 100%; height: 44px; }
+    .lv-search .lv-clr { width: 44px; height: 44px; margin-right: -12px; }
+    .lv-kids { margin-top: -4px; }
+    .lv-chips { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 10px 0; scrollbar-width: none; position: sticky; top: 57px; z-index: 4; background: var(--canvas); border-bottom: 1px solid var(--line); }
+    .lv-chips::-webkit-scrollbar { display: none; }
+    .lv-chips { scroll-padding-left: 68px; scroll-snap-type: x proximity; } /* 68px = the sticky list button's wrapper (16 + 44 + 8): the active chip lands right after it, and a swipe comes to rest on a chip edge there, so no chip is left cut beside the button */
+    .lv-chips .lv-chip { scroll-snap-align: start; }
+    .lv-chip { --c: #71717a; flex: none; display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 500; color: var(--ink-2); }
+    .lv-chip i { width: 9px; height: 9px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+    .lv-chip .lv-cl { white-space: nowrap; }
+    .lv-chip small { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: 7px; }
+    .lv-chip[aria-current="true"] { background: var(--tagc, var(--c)); border-color: var(--tagc, var(--c)); color: var(--on); }
+    .lv-chip[aria-current="true"] i { background: currentColor; box-shadow: none; } .lv-chip[aria-current="true"] small { color: inherit; }
+    .lv-band-in { padding: 16px 16px 16px; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+    .lv-band h1 { font-size: 24px; } .lv-band .lv-sub { font-size: 13px; margin-top: 2px; }
+    .lv-band .lv-ghost span { display: none; } .lv-band .lv-ghost { width: 44px; height: 44px; padding: 0; justify-content: center; }
+    .lv-save .lv-primary { width: 48px; padding: 0; } .lv-save .lv-primary .lv-lbl { display: none; }
+    .lv-tools { display: none; }
+    .lv-shelves { padding: 0 0 80px; }
+    .lv-shelf { margin-top: 8px; border-radius: 0; padding: 14px 0 2px; } .lv-shelf-head { padding: 0 16px 10px; }
+    .lv-shelf-row { grid-template-columns: none; grid-auto-flow: column; grid-template-rows: auto auto auto 20px auto; /* row 4 is the status line, a fixed 20px (4px gap + 16px) in every shelf, so all shelves end alike */ grid-auto-rows: auto; /* two whole cards, a 28px peek of the third as the sideways-scroll hint */ grid-auto-columns: min(calc((100vw - 16px - 12px - 12px - 28px) / 2), 220px); column-gap: 12px; /* 6px of room above for the selection outline (see the desktop rule) */ padding: 6px 16px 24px; margin: -6px 0 0; overflow-x: auto; overflow-y: hidden; }
+    .lv-grid { padding: 14px 16px 86px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+    .lv-grid .lv-card { padding-bottom: 20px; }
+    @media (min-width: 601px) { .lv-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); } }
+    .lv-shelf .lv-grid { padding: 0 16px 0; }
+    .lv-demo-note { padding: 12px 16px 0; }
+    .lv-grid .lv-card h3 { font-size: 14px; margin-top: 8px; }
+    .lv-card .lv-thumb { border-radius: 10px; }
+    .lv-shelf-head .lv-tag::before { content: ""; position: absolute; inset: -6px 0; }
+    .lv-save input, .lv-search input { font-size: 16px; }
+    .lv-card h3 a { -webkit-line-clamp: 3; }
+    .lv-shelf-row .lv-card h3 a { -webkit-line-clamp: 2; } /* a shelf of short titles must not keep an empty third line for one long title scrolled out of view */
+    .lv-card .lv-meta { position: relative; padding-right: 30px; }
+    /* On the phone the status gets its own line under the domain line, so the domain keeps room. */
+    .lv-card .lv-st { grid-row: 4; grid-column: 1 / -1; justify-self: start; margin: 4px 0 0 2px; padding: 0 3px 0 6px; gap: 3px; border-radius: 999px; background: color-mix(in srgb, currentColor 12%, transparent); box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 12%, transparent); }
+    /* A touch target of 44px: it starts at the domain line's bottom edge (so it never covers the domain line), has no leftward overhang (so it never reaches the card on its left), and the ⋮ target above it wins where they meet. */
+    button.lv-st::before { inset: -4px -10px -24px 0; }
+    .lv-card .lv-hit.lv-up { grid-row: 4; }
+    .lv-card .lv-meta .lv-dd { max-width: 100%; }
+    .lv-card .lv-meta .lv-dt { display: none; } /* phone cards show the domain only; the link sheet shows "Saved <date>" */
+    .lv-over { display: none; }
+    .lv-card .lv-row-more, .lv-app.lv-selecting .lv-card .lv-bsel { display: grid; place-items: start end; position: absolute; z-index: 1; right: -6px; top: -4px; width: 44px; height: 44px; color: var(--muted); }
+    /* The 44px target starts 4px above the domain line, so it never covers the title, and reaches down into the status line. It ends 6px past the picture: half of the 12px gap between cards, so it never reaches the next card, and it sits above the status label (z-index) where they meet. The glyph overflows the target's right end by 2px: the ⋮ dots (not their 18px box) end on the picture's right edge, and the checkbox's right edge does too. */
+    .lv-card .lv-row-more { padding: 3px 0 0 0; } .lv-card .lv-row-more svg { transform: translateX(2px); pointer-events: none; } /* the target starts 4px above the domain line (below the title's last line); the padding keeps the glyph centred on that line */
+    .lv-card .lv-bsel { padding: 0 6px 0 0; }
+    .lv-app.lv-selecting .lv-row-more { display: none !important; }
+    .lv-bsel span { width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; }
+    .lv-card.lv-picked .lv-bsel span { background: var(--action); border-color: var(--action); }
+    .lv-card.lv-picked .lv-bsel span::after { content: ""; width: 6px; height: 11px; margin-top: -2px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .lv-band .lv-ghost.lv-selbtn { display: inline-flex; width: auto; height: 44px; padding: 0 14px; }
+    .lv-chip.lv-all-cats { padding: 0 12px; } .lv-chip.lv-all-cats svg { width: 18px; height: 18px; }
+    /* The list button stays at the start of the row while the chips slide under it: its wrapper is sticky, has the canvas colour, and ends in a short fade. */
+    .lv-all-wrap { position: sticky; left: 0; z-index: 2; flex: none; display: flex; align-items: center; margin: -10px 0; padding: 10px 8px 10px 16px; background: var(--canvas); }
+    .lv-all-wrap::after { content: ""; position: absolute; left: 100%; top: 0; bottom: 0; width: 14px; background: linear-gradient(to right, var(--canvas), transparent); pointer-events: none; opacity: 0; transition: opacity .15s; }
+    .lv-chips.lv-scrolled:not(.lv-landed) .lv-all-wrap::after { opacity: 1; } /* the fade softens a chip cut under the button; it stays off while a chip sits right after the button */
+    .lv-mbar .lv-brand { min-height: 44px; text-align: left; cursor: pointer; }
+    .lv-bulk button { height: 44px; } .lv-bulk .lv-x { width: 44px; min-width: 44px; } .lv-bulk span { white-space: nowrap; }
+    .lv-sh-bar .lv-ib { width: 44px; height: 44px; }
+    .lv-shelf-head .lv-open { height: 44px; min-height: 44px; padding: 0 12px;  margin-right: -12px; } /* the chevron, not the 44px target, sits on the 16px line */
+    .lv-sheet { width: 100%; display: block; overflow-y: auto; }
+    .lv-sh-top { padding: 4px 16px 16px; }
+    .lv-sh-bar { position: sticky; top: 0; z-index: 3; padding: 6px 0 6px 16px; } /* the × button is flush right: its glyph (4.5px inside the 24px box) then ends on the 16px line */
+    .lv-sh-head { grid-template-columns: 112px minmax(0, 1fr); gap: 12px; }
+    .lv-facts { flex-direction: column; align-items: flex-start; gap: 4px; } /* Saved, Transcribed and Done each on their own line, so no sheet wraps differently */
+    .lv-sh-head h2 { font-size: 17px; }
+    .lv-sh-actions { position: fixed; z-index: 2; left: 0; right: 0; bottom: 0; margin: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+    .lv-sh-actions .lv-primary, .lv-sh-actions .lv-busychip { flex: 1; justify-content: center; }
+    .lv-sh-body { overflow: visible; padding: 18px 16px 96px; }
+    .lv-prose { font-size: 16px; line-height: 1.7; }
+    .lv-bulk { left: 50%; }
+  }
+  /* At 340px and below the ⋮ target is 36px wide, so it does not cover the end of the status pill on shelf cards. */
+  @media (max-width: 340px) {
+    .lv-card .lv-row-more, .lv-app.lv-selecting .lv-card .lv-bsel { width: 36px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .lv-app *, .lv-app *::before, .lv-app *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- dialogs ---------- */
+
+  .lv-dlg-scrim { position: fixed; inset: 0; z-index: 40; background: rgba(9,9,11,.45); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .lv-dlg-scrim.lv-on { display: flex; }
+  .lv-dlg { width: 100%; max-width: 380px; max-height: calc(100vh - 32px); overflow: auto; background: var(--surface, var(--canvas)); color: var(--ink); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .lv-dlg.lv-wide { max-width: 560px; }
+  .lv-dlg-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .lv-dlg-head .lv-t { flex: 1; min-width: 0; }
+  .lv-dlg-head b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-dlg-head small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-dlg-head button { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; color: var(--muted); }
+  .lv-dlg-list :is(button, a) { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 16px; border-top: 1px solid var(--line); font-size: 14px; text-align: left; }
+  .lv-dlg-list > :first-child { border-top: 0; }
+  .lv-dlg-list :is(button, a):hover { background: var(--hover); }
+  .lv-dlg-list :is(button, a) svg { width: 17px; height: 17px; color: var(--muted); }
+  .lv-dlg-list .lv-danger, .lv-dlg-list .lv-danger svg { color: var(--bad); }
+  .lv-dlg-list .lv-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 16%, transparent); }
+  .lv-pk { padding: 20px 18px 16px; text-align: center; }
+  .lv-pk .lv-ok { font-size: 13px; font-weight: 600; color: var(--ok); }
+  .lv-pk h3 { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; margin-top: 2px; }
+  .lv-pk p { font-size: 14px; color: var(--ink-2); margin-top: 4px; }
+  .lv-pk .lv-src { margin-top: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; text-align: left; }
+  .lv-pk .lv-src b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-pk .lv-src small { display: block; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lv-pk .lv-newcat { margin-top: 12px; width: 100%; height: 44px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--action) 45%, var(--line)); background: color-mix(in srgb, var(--action) 8%, transparent); color: var(--action-text, var(--action)); font-weight: 600; font-size: 14px; }
+  .lv-pk .lv-newcat svg { width: 16px; height: 16px; }
+  .lv-pk .lv-cats { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-height: 46vh; overflow-y: auto; text-align: left; }
+  .lv-pk .lv-cats button { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
+  .lv-pk .lv-cats button:hover { border-color: color-mix(in srgb, var(--action) 50%, var(--line)); background: color-mix(in srgb, var(--action) 6%, transparent); }
+  .lv-pk .lv-cats button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lv-pk .lv-cats .lv-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .lv-pk .lv-foot { margin-top: 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lv-pk .lv-foot.lv-one { grid-template-columns: 1fr; }
+  .lv-pk .lv-foot button { height: 48px; border-radius: 14px; border: 1px solid var(--line); font-weight: 500; font-size: 14px; }
+  .lv-pk .lv-foot .lv-go { background: var(--action); border-color: var(--action); color: #fff; font-weight: 600; }
+  .lv-pk .lv-ic { width: 48px; height: 48px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--action) 14%, transparent); color: var(--action-text, var(--action)); }
+  .lv-catlist button .lv-n { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .lv-catlist button[aria-current="true"] { background: color-mix(in srgb, var(--c) 14%, transparent); font-weight: 600; }
+  .lv-hit { margin-top: 4px; font-size: 13px; line-height: 1.45; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .lv-hit mark { background: color-mix(in srgb, var(--action) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+  .lv-tech { margin-top: 10px; font-size: 13px; color: var(--muted); }
+  .lv-tech summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 4px; list-style: none; }
+  .lv-tech summary::-webkit-details-marker { display: none; }
+  .lv-tech summary::before { content: ""; width: 16px; height: 16px; flex: none; margin-left: -3px; background: currentColor; transition: transform .15s; -webkit-mask: var(--chev) center / 16px no-repeat; mask: var(--chev) center / 16px no-repeat; --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E"); } /* lucide chevron-right */
+  .lv-tech[open] summary::before { transform: rotate(90deg); }
+  .lv-tech code { display: block; margin-top: 6px; font-size: 12px; overflow-wrap: anywhere; }
+  .lv-busychip { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 4px; color: var(--ink-2); font-size: 14px; font-weight: 500; }
+  .lv-busychip small { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .lv-busychip svg { width: 17px; height: 17px; animation: lv-spin 1s linear infinite; color: var(--action-text, var(--action)); }
+  @media (max-width: 860px) {
+    .lv-dlg-scrim { align-items: flex-end; padding: 0; }
+    .lv-dlg, .lv-dlg.lv-wide { max-width: none; border-radius: 14px 14px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+    .lv-pk .lv-cats { grid-template-columns: 1fr; }
+    .lv-pk .lv-foot { grid-template-columns: 1fr; }
+  }
+
+  /* ---------- parts the shelf design needs in the real app ---------- */
+  .lv-spin, .lv-app svg.lv-spin { animation: lv-spin 1s linear infinite; }
+  body.lv-lock { overflow: hidden; }
+  .lv-dlg-body { padding: 16px; }
+  .lv-dlg-empty { padding: 24px 16px; text-align: center; color: var(--muted); font-size: 14px; }
+  .lv-dlg-note { padding: 10px 16px; font-size: 13px; color: var(--ink-2); border-bottom: 1px solid var(--line); }
+  .lv-dlg-note.lv-bad { color: var(--bad); }
+  .lv-dlg-list :is(button, a):disabled { opacity: .5; }
+  .lv-dlg-list svg.lv-tick { margin-left: auto; color: var(--ok); }
+  .lv-dlg-list .lv-dot + span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lv-pk-error { margin-top: 12px; font-size: 13px; color: var(--bad); }
+  .lv-pk-empty { margin-top: 12px; padding: 20px; border: 1px dashed var(--line-2); border-radius: 14px; color: var(--muted); font-size: 14px; }
+  .lv-pk .lv-foot .lv-go svg { width: 17px; height: 17px; }
+  .lv-toast { position: fixed; z-index: 60; left: 50%; bottom: 96px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 999px; background: #18181b; color: #fff; font-size: 13px; font-weight: 500; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .lv-toast svg { width: 15px; height: 15px; }
+  .lv-loading { display: flex; justify-content: center; padding: 96px 0; color: var(--muted); }
+  .lv-loading svg { width: 24px; height: 24px; }
+  .lv-empty svg { width: 40px; height: 40px; margin: 0 auto; color: var(--muted); }
+  .lv-empty h2 { margin-top: 12px; font-size: 17px; font-weight: 600; color: var(--ink); }
+  .lv-empty p { margin-top: 4px; font-size: 14px; }
+  .lv-empty .lv-primary { margin-top: 16px; }
+  .lv-cut.lv-plain { border: 0; margin-top: 0; padding-top: 0; }
+  .lv-sh-error { margin-top: 10px; font-size: 13px; color: var(--bad); }
+  .lv-catrow .lv-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+}

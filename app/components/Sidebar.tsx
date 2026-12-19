@@ -1,129 +1,145 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useSession, signOut } from "next-auth/react";
-import { X, Bookmark, FolderPlus, LogOut } from "lucide-react";
-import { ThemeSwitcher } from "./ThemeSwitcher";
-import { useModalBackButton } from "./useModalBackButton";
+import { signOut } from "next-auth/react";
+import { Bookmark, FolderPlus, Inbox, Library, ListTree, LogOut, SunMoon } from "lucide-react";
+import { categoryTree } from "@/lib/categories";
+import type { ViewId } from "@/lib/categories";
+import { categoryLabel, UNCATEGORIZED_COLOR } from "./categoryStyle";
+import type { Category } from "./types";
 
 type Props = {
-  open: boolean;
-  onClose: () => void;
+  view: ViewId;
+  categories: Category[];
+  totalLinks: number;
+  /** Links per category, a parent counting its children's links (key null: Uncategorized). */
+  counts: Map<string | null, number>;
+  onSelect: (view: ViewId) => void;
+  onAllCategories: () => void;
   onNewCategory: () => void;
+  onTheme: () => void;
 };
 
-export function Sidebar({ open, onClose, onNewCategory }: Props) {
-  const { data: session } = useSession();
-  const user = session?.user;
-  const initial = (user?.name?.[0] || user?.email?.[0] || "U").toUpperCase();
+export function Brand({ onClick }: { onClick: () => void }) {
+  return (
+    <button type="button" className="lv-brand" onClick={onClick} aria-label="LinkVault, all links">
+      <Image src="/logo-mark.png" alt="" width={96} height={96} priority />
+      <b>
+        <span>Link</span>
+        <strong>Vault</strong>
+      </b>
+    </button>
+  );
+}
 
-  useModalBackButton(open, onClose);
+function NavItem({
+  active,
+  color,
+  name,
+  count,
+  icon,
+  depth = 0,
+  onClick,
+}: {
+  active: boolean;
+  color: string;
+  name: string;
+  count: number;
+  icon?: React.ReactNode;
+  depth?: number;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className={depth ? "lv-item lv-child" : "lv-item"}
+      style={{ "--c": color, "--d": depth } as React.CSSProperties}
+      aria-current={active}
+      onClick={onClick}
+    >
+      {icon ?? <span className="lv-dot" />}
+      <span className="lv-name" dir="auto">
+        {name}
+      </span>
+      <span className="lv-n">{count}</span>
+    </button>
+  );
+}
 
+// The fixed category list on the left (computers). Phones use the chips and the menu instead.
+export function Sidebar({ view, categories, totalLinks, counts, onSelect, onAllCategories, onNewCategory, onTheme }: Props) {
+  const navRef = useRef<HTMLElement>(null);
+
+  // Fade the bottom of the list while it can scroll further, and keep the selected row in view
+  // (scrolling the list only, never the page).
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+    const nav = navRef.current;
+    if (!nav) return;
+    const fade = () => nav.classList.toggle("lv-more", nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2);
+    const active = nav.querySelector<HTMLElement>('.lv-item[aria-current="true"]');
+    if (active && nav.clientHeight) {
+      const top = active.offsetTop;
+      const bottom = top + active.offsetHeight;
+      if (top < nav.scrollTop + 6 || bottom > nav.scrollTop + nav.clientHeight - 16) {
+        nav.scrollTop = Math.max(0, top - 6);
+      }
+    }
+    fade();
+    nav.addEventListener("scroll", fade, { passive: true });
+    window.addEventListener("resize", fade);
+    return () => {
+      nav.removeEventListener("scroll", fade);
+      window.removeEventListener("resize", fade);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [view, categories]);
 
   return (
-    <>
-      <div
-        className={`fixed inset-0 z-40 bg-black/40 dark:bg-black/60 backdrop-blur-sm transition-opacity ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-        onClick={onClose}
-        aria-hidden={!open}
-      />
-      <aside
-        className={`fixed left-0 top-0 z-50 flex h-full w-72 max-w-[85vw] flex-col border-r border-zinc-200 dark:border-white/10 bg-white dark:bg-zinc-950 shadow-xl transition-transform ${
-          open ? "translate-x-0" : "-translate-x-full"
-        }`}
-        aria-hidden={!open}
-      >
-        <header className="flex items-center justify-between border-b border-zinc-200 dark:border-white/10 px-4 py-3">
-          <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-            Settings
-          </h2>
-          <button
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/10 hover:text-zinc-900 dark:hover:text-zinc-100"
-            aria-label="Close sidebar"
-          >
-            <X className="h-4 w-4" />
+    <aside className="lv-side" aria-label="Categories">
+      <Brand onClick={() => onSelect("all")} />
+      <div className="lv-nav-top">
+        <NavItem active={view === "all"} color="#71717a" name="All links" count={totalLinks} icon={<Library />} onClick={() => onSelect("all")} />
+        <NavItem active={view === "none"} color={UNCATEGORIZED_COLOR} name="Uncategorized" count={counts.get(null) ?? 0} icon={<Inbox />} onClick={() => onSelect("none")} />
+        <h6>Categories</h6>
+      </div>
+      <nav className="lv-nav" ref={navRef} aria-label="Category list">
+        {categoryTree(categories).map(({ category, depth }) => (
+          <NavItem
+            key={category.id}
+            active={view === category.id}
+            color={category.color}
+            name={categoryLabel(category)}
+            count={counts.get(category.id) ?? 0}
+            depth={depth}
+            onClick={() => onSelect(category.id)}
+          />
+        ))}
+      </nav>
+      <div className="lv-side-foot">
+        <button type="button" className="lv-item" onClick={onAllCategories}>
+          <ListTree />
+          <span className="lv-name">All categories</span>
+        </button>
+        <button type="button" className="lv-item" onClick={onNewCategory}>
+          <FolderPlus />
+          <span className="lv-name">New category</span>
+        </button>
+        <div className="lv-foot-icons">
+          <Link href="/bookmarklet" className="lv-ib" aria-label="Bookmarklet" title="Bookmarklet">
+            <Bookmark />
+            <span>Bookmarklet</span>
+          </Link>
+          <button type="button" className="lv-ib" aria-label="Theme" title="Theme" onClick={onTheme}>
+            <SunMoon />
+            <span>Theme</span>
           </button>
-        </header>
-
-        <div className="flex-1 overflow-y-auto p-4 space-y-6">
-          {user && (
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 rounded-xl border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.02] p-3">
-                {user.image ? (
-                  <Image
-                    src={user.image}
-                    alt=""
-                    width={40}
-                    height={40}
-                    className="h-10 w-10 rounded-full object-cover flex-shrink-0"
-                    unoptimized
-                  />
-                ) : (
-                  <div className="h-10 w-10 rounded-full bg-indigo-500 text-white flex items-center justify-center text-sm font-semibold flex-shrink-0">
-                    {initial}
-                  </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  {user.name && (
-                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
-                      {user.name}
-                    </p>
-                  )}
-                  {user.email && (
-                    <p className="text-xs text-zinc-500 truncate">{user.email}</p>
-                  )}
-                </div>
-              </div>
-              <button
-                onClick={() => signOut({ callbackUrl: "/login" })}
-                className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.02] px-3 py-2 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
-              >
-                <LogOut className="h-4 w-4" />
-                Sign out
-              </button>
-            </div>
-          )}
-
-          <ThemeSwitcher />
-
-          <div className="space-y-2">
-            <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">
-              Actions
-            </p>
-            <button
-              onClick={() => {
-                onClose();
-                onNewCategory();
-              }}
-              className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.02] px-3 py-2 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
-            >
-              <FolderPlus className="h-4 w-4" />
-              New category
-            </button>
-            <Link
-              href="/bookmarklet"
-              onClick={onClose}
-              className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 dark:border-white/10 bg-zinc-50 dark:bg-white/[0.02] px-3 py-2 text-sm text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-white/[0.06]"
-            >
-              <Bookmark className="h-4 w-4" />
-              Bookmarklet
-            </Link>
-          </div>
+          <button type="button" className="lv-ib" aria-label="Sign out" title="Sign out" onClick={() => signOut({ callbackUrl: "/login" })}>
+            <LogOut />
+            <span>Sign out</span>
+          </button>
         </div>
-      </aside>
-    </>
+      </div>
+    </aside>
   );
 }
