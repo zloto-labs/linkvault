@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  cleanTranscriptionError,
+  formatShortDate,
+  transcriptParagraphs,
+  transcriptState,
+  transcriptionFailureText,
+  transcriptionMenuLabel,
+} from "./links.ts";
+import { splitHashtags, summaryHit, textDir } from "./text.ts";
+
+test("transcript state follows the stored status", () => {
+  assert.equal(transcriptState({ transcriptionStatus: "completed", transcriptText: "hi" }), "ready");
+  assert.equal(transcriptState({ transcriptionStatus: "completed", transcriptText: null }), "none");
+  assert.equal(transcriptState({ transcriptionStatus: "failed", transcriptText: null }), "failed");
+  assert.equal(transcriptState({ transcriptionStatus: "error", transcriptText: null }), "failed");
+  assert.equal(transcriptState({ transcriptionStatus: "processing", transcriptText: null }), "working");
+  assert.equal(transcriptState({ transcriptionStatus: "idle", transcriptText: null }), "none");
+});
+
+test("action menu labels keep the product's wording", () => {
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "completed" }), "Transcript ready");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "failed" }), "Retry transcription");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "cancelled" }), "Retry transcription");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "queued" }), "Transcribing…");
+  assert.equal(transcriptionMenuLabel({ transcriptionStatus: "idle" }), "Transcribe video");
+});
+
+test("paragraphs hold about three sentences and ignore caption line breaks", () => {
+  const text = "One is here.\nTwo follows! Three? Four is next. Five ends.";
+  assert.deepEqual(transcriptParagraphs(text), ["One is here. Two follows! Three?", "Four is next. Five ends."]);
+  assert.deepEqual(transcriptParagraphs("   "), []);
+});
+
+test("provider errors are trimmed and explained", () => {
+  assert.equal(
+    cleanTranscriptionError("ERROR: [youtube] abc: Sign in (caused by HTTPError 429)"),
+    "Sign in",
+  );
+  assert.match(transcriptionFailureText("TRAFFIC_EXHAUSTED"), /out of traffic/);
+  assert.match(transcriptionFailureText("status 400"), /public/);
+  assert.match(transcriptionFailureText(null), /Retry transcription/);
+});
+
+test("short dates read like 17 Dec", () => {
+  assert.equal(formatShortDate("2026-12-17T12:00:00Z"), "17 Dec");
+  assert.equal(formatShortDate(null), "");
+  assert.equal(formatShortDate("nonsense"), "");
+});
+
+test("direction follows the letters", () => {
+  assert.equal(textDir("שלום עולם"), "rtl");
+  assert.equal(textDir("Hello"), "ltr");
+  assert.equal(textDir("שלום #Obsidian hello"), "ltr");
+  assert.equal(textDir(null), "ltr");
+});
+
+test("hashtags are split out and the match is marked", () => {
+  const pieces = splitHashtags("About #Obsidian and notes", "obsid");
+  assert.deepEqual(
+    pieces.map((p) => [p.text, p.tag, p.mark]),
+    [["About ", false, false], ["#", true, false], ["Obsid", true, true], ["ian", true, false], [" and notes", false, false]],
+  );
+});
+
+test("a summary hit starts before the match and only shows when the summary matched", () => {
+  const link = { title: "Title", url: "https://x.test", summary: "A long introduction before the keyword appears in this summary text." };
+  const hit = summaryHit(link, "keyword");
+  assert.ok(hit);
+  assert.equal(hit.cutStart, true);
+  assert.equal(hit.pieces.find((p) => p.mark)?.text, "keyword");
+  assert.equal(summaryHit({ ...link, title: "keyword" }, "keyword"), null);
+  assert.equal(summaryHit(link, ""), null);
+});
